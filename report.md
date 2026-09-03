@@ -7,3 +7,16 @@
 - Prereqs Verified: `psql --version`, `redis-cli --version`, `brew services list`
 - Verification: `pytest -v` 1 passed, `curl localhost:8000/healthz` returns postgres:ok redis:ok
 - Next: Prompt 2 will create migrations/001_init.sql
+
+## Step 2: Data ledger - PostGIS + audit - Date: 2026-09-04 - Commit: e378d1e
+
+- Files Created: backend/migrations/001_init.sql, backend/app/db.py, backend/tests/test_db.py
+- Schema: challenges (uuid PK DEFAULT gen_random_uuid(), client_request_id UNIQUE, category CHECK governance/livelihood, status CHECK 6-state DEFAULT processing, geom geography(Point,4326) NOT NULL, tags/upvotes/verifications defaults), universities (seed BIT Mesra 85.43,23.41 + Ranchi Univ 85.30,23.35), audit_log (FK challenge_id, actor/action/payload jsonb), verifications (composite PK challenge_id+verifier_id), claims (expires_at DEFAULT now()+72h), escrow (amount numeric, milestones jsonb, released bool), osm_cache (query PK, response jsonb; 1 req/sec policy)
+- Indexes: idx_challenges_geom GIST(geom); btree PK on challenges/audit_log/escrow; UNIQUE on client_request_id; composite PK on verifications; PK on osm_cache(query)
+- Append-only: spec REVOKE comment kept verbatim + BEFORE UPDATE OR DELETE trigger trg_audit_log_no_update (REVOKE alone does not constrain table owner/localhost superuser; UPDATE/DELETE now raise 'audit_log is append-only')
+- Pool: backend/app/db.py asyncpg.create_pool min_size=5 max_size=20, statement_cache_size=0 (PgBouncer transaction-mode safe)
+- Actual Versions: Postgres 18.6 (brew postgresql@18), PostGIS 3.6.4, pgcrypto 1.4 (nominal spec pins: Postgres 15, postgis 3.4); SQL uses only stable postgis API (ST_MakePoint, ST_DWithin, geography) identical in 15-3.4
+- pg_trgm: not installed/required by v1 schema (no trigram index yet); add with 002 when tag-dedupe lands
+- Prereqs Verified: `psql sicp -c "SELECT PostGIS_Version();"` -> 3.6, `\d challenges` shows geography + CHECKs + GIST, ST_DWithin 10km of BIT Mesra returns only BIT Mesra (Ranchi Univ ~14.9km out), `UPDATE audit_log` -> ERROR append-only
+- Verification: `pytest -v` 4 passed (test_healthz + 3 db tests); tests use $1,$2 params only (no f-string SQL), explicit txn start + unconditional rollback = zero residue; 1 permanent probe audit_log row (actor_id='x') from manual enforcement check, undeletable by design
+- Next: Prompt 3 will build the FastAPI layer (challenge intake, OSM geotag via Nominatim + osm_cache, audit writes)
