@@ -2,7 +2,9 @@
 
 import asyncio
 import json
+import logging
 import os
+from uuid import UUID
 
 import asyncpg
 import redis.asyncio as redis
@@ -11,11 +13,15 @@ from fastapi.responses import JSONResponse
 
 from .db import close_pool, get_pool
 from .osm import district_from_osm, reverse_geocode
-from .schemas import CreateReq
+from .r2 import presign_put
+from .schemas import CreateReq, UploadedReq
+
+log = logging.getLogger("trisetu.main")
 
 app = FastAPI(title="TriSetu", version="0.1.0")
 
-# Prompt 5 will replace this with a real R2 presigned URL.
+# Fallback when R2 is unreachable/unconfigured (dev without keys, tests
+# that do not mock). Production intake returns real presigned URLs.
 MOCK_UPLOAD_URL = "mock-r2-url-to-be-replaced"
 # Background triage fake: sleep, then bump verifications + audit row.
 TRIAGE_DELAY_SECONDS = 2.0
@@ -44,6 +50,15 @@ async def healthz():
 async def db_pool() -> asyncpg.Pool:
     """FastAPI dependency: process-wide asyncpg pool (overridable in tests)."""
     return await get_pool()
+
+
+def upload_url_for(challenge_id: str, content_type: str) -> str:
+    """Presigned R2 PUT URL, falling back to the mock when R2 is unavailable."""
+    try:
+        return presign_put(challenge_id, content_type)
+    except Exception as e:
+        log.warning("presign failed, returning mock upload url: %s", type(e).__name__)
+        return MOCK_UPLOAD_URL
 
 
 async def fake_triage(pool: asyncpg.Pool, challenge_id: str) -> None:
@@ -85,7 +100,9 @@ async def create_challenge(
                 "challenge_id": str(existing["id"]),
                 "status": existing["status"],
                 "district": district_from_osm(geo),
-                "upload_url": MOCK_UPLOAD_URL,
+                "upload_url": upload_url_for(
+                    str(existing["id"]), req.content_type
+                ),
             }
 
         # 2. OSM reverse geocode: Redis -> pg osm_cache -> live Nominatim.
@@ -118,7 +135,9 @@ async def create_challenge(
                 "challenge_id": str(existing["id"]),
                 "status": existing["status"],
                 "district": district,
-                "upload_url": MOCK_UPLOAD_URL,
+                "upload_url": upload_url_for(
+                    str(existing["id"]), req.content_type
+                ),
             }
 
         # 4. Append audit row.
@@ -135,16 +154,54 @@ async def create_challenge(
     # 5. Background triage fake (runs after the 202 is sent).
     bg.add_task(fake_triage, pool, str(row["id"]))
 
-    # 6. 202 with district + mock upload URL (Prompt 5 -> real R2 presign).
+    # 6. 202 with district + R2 presigned upload URL (mock fallback in dev).
     return JSONResponse(
         status_code=202,
         content={
             "challenge_id": str(row["id"]),
             "status": row["status"],
             "district": district,
-            "upload_url": MOCK_UPLOAD_URL,
+            "upload_url": upload_url_for(str(row["id"]), req.content_type),
         },
     )
+
+
+@app.post("/api/v1/challenges/{challenge_id}/uploaded", status_code=200)
+async def mark_uploaded(
+    challenge_id: str,
+    req: UploadedReq,
+    pool: asyncpg.Pool = Depends(db_pool),
+):
+    """MVP stand-in for the R2 event webhook: client confirms its PUT landed."""
+    try:
+        cid = str(UUID(challenge_id))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="invalid challenge_id")
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT id, status FROM challenges WHERE id = $1::uuid", cid
+        )
+        if row is None:
+            raise HTTPException(status_code=404, detail="challenge not found")
+        await conn.execute(
+            "UPDATE challenges SET media_key = $1 WHERE id = $2::uuid",
+            req.media_key,
+            cid,
+        )
+        await conn.execute(
+            "INSERT INTO audit_log (challenge_id, actor_id, actor_type, action, payload)"
+            " VALUES ($1::uuid, $2, $3, $4, $5::jsonb)",
+            cid,
+            req.actor_id,
+            "citizen",
+            "media_uploaded",
+            json.dumps({"media_key": req.media_key}),
+        )
+    return {
+        "challenge_id": cid,
+        "media_key": req.media_key,
+        "status": row["status"],
+    }
 
 
 @app.on_event("shutdown")

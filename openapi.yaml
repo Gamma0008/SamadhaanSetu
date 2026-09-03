@@ -71,6 +71,11 @@ components:
         actor_id:
           type: string
           default: citizen-anon
+        content_type:
+          type: string
+          default: image/jpeg
+          enum: [image/jpeg, image/png, image/webp]
+          description: Must match the Content-Type of the R2 PUT.
     CreateRes:
       type: object
       required: [challenge_id, status, upload_url]
@@ -87,4 +92,35 @@ components:
           example: Ranchi
         upload_url:
           type: string
-          example: mock-r2-url-to-be-replaced
+          example: https://ACCOUNT.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
+  /api/v1/challenges/{challenge_id}/uploaded:
+    post:
+      summary: Confirm the R2 PUT landed (MVP webhook stand-in)
+      parameters:
+        - in: path
+          name: challenge_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media_key]
+              properties:
+                media_key:
+                  type: string
+                  example: challenges/<uuid>.jpg
+                actor_id:
+                  type: string
+                  default: citizen-anon
+      responses:
+        '200':
+          description: Media key stored + media_uploaded audit row
+        '400':
+          description: Invalid challenge_id
+        '404':
+          description: Challenge not found

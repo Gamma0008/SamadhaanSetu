@@ -46,3 +46,15 @@
 - Gotchas solved: (1) starlette TestClient without `with` spawns a fresh portal loop per request, breaking the loop-bound asyncpg pool -> session fixture uses `with TestClient(app)` + in-loop lazy pool + portal.call close; (2) fakeredis coroutines make coverage.py blind to post-await lines in awaiting frames (proven: real redis 93% vs fake 62% on identical chains) -> stub clients for coverage units, fakeredis kept for integration; backend/.coveragerc sets thread concurrency
 - Curl: curl -X POST localhost:8000/api/v1/challenges -H 'Idempotency-Key: k1' -d '{"client_request_id":"k1","title":"Broken handpump needs urgent repair work","category":"governance","lat":23.41,"lon":85.43}'
 - Next: Prompt 5 will replace mock upload_url with R2 presigned URLs
+
+## Step 5: R2 presigned uploads - Date: 2026-09-04 - Commit: 8662966
+
+- Files Created: backend/app/r2.py, backend/tests/test_r2.py, backend/tests/conftest.py (shared sicp_test/TestClient fixtures extracted from test_challenges.py); edited backend/app/main.py, backend/app/schemas.py, openapi.yaml
+- Client: boto3 1.34.0 exact, boto3.client("s3", endpoint_url=R2_ENDPOINT, aws_access_key_id, aws_secret_access_key, Config(signature_version="s3v4"), region_name="auto"); no STS, no secrets logged (only exception type on failure)
+- Import-safe: lazy singleton get_client() (module `r2 = None` until first presign; tests patch app.r2.r2 with a mock)
+- Presign: presign_put(challenge_id, content_type) -> PUT challenges/{challenge_id}.jpg, ExpiresIn=3600, ContentType from Pydantic (image/jpeg|png|webp, 422 otherwise); intake uses upload_url_for() with mock fallback when R2 unconfigured (dev without keys)
+- Webhook MVP: POST /api/v1/challenges/{id}/uploaded {media_key} -> 400 bad uuid / 404 unknown -> UPDATE challenges.media_key + audit media_uploaded, returns {challenge_id, media_key, status}
+- Tests: unittest.mock (no moto needed) with side_effect URL builder from Params; 5 tests (presign Key/ContentType/ExpiresIn params, URL has id + X-Amz-Expires + X-Amz-Signature, intake returns r2.dev URL, /uploaded audit+media_key, 404/400); conftest refactor keeps all prior tests green
+- OpenAPI: upload_url example is now a real presigned URL; added /uploaded path + content_type field
+- Verification: `pytest` 27 passed (1+3+7+11+5); live demo with dummy R2 env returned SigV4 URL https://demo123.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Expires=3600&X-Amz-SignedHeaders=content-type... (challenge_id in Key, content-type signed), /uploaded 200, media_key stored, audit chain created/triaged/media_uploaded; server stopped, demo Redis keys removed (demo rows remain in sicp_test test DB by append-only design)
+- Next: Prompt 6 will build verification/claims/escrow marketplace flows

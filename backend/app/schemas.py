@@ -11,6 +11,9 @@ class CreateReq(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     actor_id: str = Field(default="citizen-anon", min_length=1, max_length=128)
+    content_type: str = Field(
+        default="image/jpeg", pattern="^image/(jpeg|png|webp)$"
+    )
 
 
 class CreateRes(BaseModel):
@@ -18,3 +21,8 @@ class CreateRes(BaseModel):
     status: str
     district: str | None
     upload_url: str
+
+
+class UploadedReq(BaseModel):
+    media_key: str = Field(min_length=1, max_length=512)
+    actor_id: str = Field(default="citizen-anon", min_length=1, max_length=128)
