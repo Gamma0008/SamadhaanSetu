@@ -33,3 +33,16 @@
 - Verification: `pytest -v` 11 passed (4 prior + 7 redis: mock publish/setex asserts, fakeredis rate-window/TTL/round-trip/fanout/stats tests); live check PUBLISH received by subscriber, SETEX/GET round-trip ok, rate gate ok, keys cleaned up
 - Env fixes this step: backend/.venv gained pytest-asyncio (pytest 9.1.1->8.4.2 for compat) + locked runtime pins + fakeredis; REDIS_URL unset at import now falls back to localhost instead of raising
 - Next: Prompt 4 will build the FastAPI layer (challenge intake, OSM geotag via Nominatim + osm_cache, audit writes)
+
+## Step 4: Challenge intake API + OSM - Date: 2026-09-04 - Commit: 9d5df1b
+
+- Files Created: backend/app/schemas.py, backend/app/osm.py, backend/tests/test_challenges.py, openapi.yaml (repo root), backend/.coveragerc; rewrote backend/app/main.py (kept GET /healthz); pinned pytest-httpx 0.29.0 + pytest-cov 7.1.0 in dev deps
+- Endpoint: POST /api/v1/challenges -> 202 {challenge_id, status, district, upload_url: "mock-r2-url-to-be-replaced"} (Prompt 5 swaps in R2 presign)
+- Flow: idempotency (Idempotency-Key header else body client_request_id; UNIQUE + ON CONFLICT DO NOTHING wins races) -> OSM reverse geocode -> INSERT challenge (ST_MakePoint(lon,lat)::geography, parameterized $1..) -> INSERT audit_log created w/ district payload -> BackgroundTasks fake_triage (sleep 2s, verifications+1, triaged audit row)
+- OSM: GET https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json with mandatory User-Agent TriSetu/1.0 (contact@trisetu.in); 3-tier Redis (SETEX osm:reverse:lat,lon 24h) -> pg osm_cache (upsert) -> live call behind check_osm_rate 1/sec; upstream error -> 502; district chain state_district/county/city_district/city/town/village/state
+- Validation (Pydantic v2, 422 on violation): lat ge-90 le90, lon ge-180 le180, title 10-200 chars, category governance|livelihood
+- Tests: isolated sicp_test DB (session fixture creates+migrates, per-test TRUNCATE), pytest-httpx mocks Nominatim, FakeRedis for endpoint Redis, hand-rolled _StubRedis/_FakePG for unit tiers; 11 challenge tests (5 spec: 202+Ranchi+User-Agent assert, idempotency same-id+1 row, lat 422, pg-cache-hit makes zero httpx calls, audit created+district; extras: 502, district fallbacks, 3 reverse_geocode tier tests, rate gate)
+- Verification: `pytest` 22 passed (1+3+7+11); `--cov=app.osm` 100%; live curl 202 district Ranchi for BIT Mesra coords, 422 for bad input, verifications=1 + created/triaged audit rows + pg cache row confirmed, demo server stopped and demo Redis keys removed
+- Gotchas solved: (1) starlette TestClient without `with` spawns a fresh portal loop per request, breaking the loop-bound asyncpg pool -> session fixture uses `with TestClient(app)` + in-loop lazy pool + portal.call close; (2) fakeredis coroutines make coverage.py blind to post-await lines in awaiting frames (proven: real redis 93% vs fake 62% on identical chains) -> stub clients for coverage units, fakeredis kept for integration; backend/.coveragerc sets thread concurrency
+- Curl: curl -X POST localhost:8000/api/v1/challenges -H 'Idempotency-Key: k1' -d '{"client_request_id":"k1","title":"Broken handpump needs urgent repair work","category":"governance","lat":23.41,"lon":85.43}'
+- Next: Prompt 5 will replace mock upload_url with R2 presigned URLs

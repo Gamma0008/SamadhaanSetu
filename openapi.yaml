@@ -1,0 +1,90 @@
+openapi: 3.0.3
+info:
+  title: TriSetu
+  version: 0.1.0
+  description: Citizen -> University -> NGO/CSR marketplace (no Docker, localhost).
+servers:
+  - url: http://localhost:8000
+paths:
+  /healthz:
+    get:
+      summary: Liveness + Postgres/Redis checks
+      responses:
+        '200':
+          description: ok
+  /api/v1/challenges:
+    post:
+      summary: Submit a challenge (OSM geotag, idempotent, 202 + triage)
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+          description: Overrides body client_request_id as the idempotency key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReq'
+      responses:
+        '202':
+          description: Accepted for triage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRes'
+        '422':
+          description: Validation error (title/lat/lon/category)
+        '502':
+          description: OSM Nominatim upstream failure
+components:
+  schemas:
+    CreateReq:
+      type: object
+      required: [client_request_id, title, lat, lon]
+      properties:
+        client_request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        title:
+          type: string
+          minLength: 10
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        category:
+          type: string
+          enum: [governance, livelihood]
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        actor_id:
+          type: string
+          default: citizen-anon
+    CreateRes:
+      type: object
+      required: [challenge_id, status, upload_url]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          example: processing
+        district:
+          type: string
+          nullable: true
+          example: Ranchi
+        upload_url:
+          type: string
+          example: mock-r2-url-to-be-replaced
