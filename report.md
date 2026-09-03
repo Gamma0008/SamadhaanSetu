@@ -58,3 +58,14 @@
 - OpenAPI: upload_url example is now a real presigned URL; added /uploaded path + content_type field
 - Verification: `pytest` 27 passed (1+3+7+11+5); live demo with dummy R2 env returned SigV4 URL https://demo123.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Expires=3600&X-Amz-SignedHeaders=content-type... (challenge_id in Key, content-type signed), /uploaded 200, media_key stored, audit chain created/triaged/media_uploaded; server stopped, demo Redis keys removed (demo rows remain in sicp_test test DB by append-only design)
 - Next: Prompt 6 will build verification/claims/escrow marketplace flows
+
+## Step 6: Marketplace feed + 72h claims - Date: 2026-09-04 - Commit: e6028a7
+
+- Files Created: backend/app/marketplace.py, backend/app/claims.py, backend/tests/test_marketplace.py, backend/migrations/002_district.sql; edited backend/app/main.py (router wiring), backend/app/db.py (shared db_pool dep), backend/app/schemas.py (ClaimReq, MarketplaceItem), backend/tests/conftest.py (002 auto-apply), openapi.yaml
+- Schema gap closed: challenges had no district/budget columns -> 002 adds district text (backfilled from created audit payloads) + btree indexes on district/status; intake INSERT now stores district; budget_max compares against per-challenge SUM(escrow.amount)
+- Feed: GET /api/v1/marketplace?district=&category=&budget_max=&status=verified&ref_lat=&ref_lon=&limit<=20 -> verifications/upvotes/district/distance_m (ST_Distance from ref point)/escrow_total/lat/lon, ORDER BY verifications, upvotes, hard LIMIT 20; all filters validated (422), all SQL parameterized
+- Claim: POST /api/v1/marketplace/{id}/claim {claimer_id} -> 400 bad uuid / 404 unknown / 409 non-verified-or-already-claimed -> INSERT claims (expires_at = now()+72h via column default), challenge -> claimed, audit claimed, Redis PUBLISH marketplace:claimed (failure-tolerant)
+- Cron: release_expired_claims(pool) flips expired active claims + frees challenges to verified; manual equivalent: SELECT * FROM claims WHERE expires_at < now() AND status='active'
+- Tests: 8 (feed only-verified, district filter, category/budget filters incl escrow_total, 422 validation, claim 72h delta asserted 71-73h, dup 409 + feed exclusion, non-verified 409/404, release helper round-trip)
+- Verification: `pytest` 35 passed (27+8); live curl on sicp_test: feed returned verified item w/ distance 14858m, claim active expires exactly +72h, dup 409; server stopped (demo rows remain in sicp_test by append-only design)
+- Next: Prompt 7 will build escrow funding + verification quorum flows

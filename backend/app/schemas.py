@@ -26,3 +26,21 @@ class CreateRes(BaseModel):
 class UploadedReq(BaseModel):
     media_key: str = Field(min_length=1, max_length=512)
     actor_id: str = Field(default="citizen-anon", min_length=1, max_length=128)
+
+
+class ClaimReq(BaseModel):
+    claimer_id: str = Field(min_length=1, max_length=128)
+
+
+class MarketplaceItem(BaseModel):
+    challenge_id: str
+    title: str
+    category: str | None
+    district: str | None
+    status: str
+    verifications: int
+    upvotes: int
+    distance_m: float | None
+    escrow_total: float
+    lat: float
+    lon: float

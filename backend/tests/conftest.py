@@ -26,6 +26,9 @@ TEST_DSN = f"postgresql://localhost:5432/{TEST_DB}"
 MIGRATION_SQL = (
     Path(__file__).resolve().parent.parent / "migrations" / "001_init.sql"
 ).read_text()
+MIGRATION_002_SQL = (
+    Path(__file__).resolve().parent.parent / "migrations" / "002_district.sql"
+).read_text()
 
 OSM_RANCHI = {
     "place_id": 1,
@@ -64,6 +67,12 @@ def _ensure_db():
         try:
             if await conn.fetchval("SELECT to_regclass('public.challenges')") is None:
                 await conn.execute(MIGRATION_SQL)
+            has_district = await conn.fetchval(
+                "SELECT 1 FROM information_schema.columns"
+                " WHERE table_name = 'challenges' AND column_name = 'district'"
+            )
+            if not has_district:
+                await conn.execute(MIGRATION_002_SQL)
         finally:
             await conn.close()
 

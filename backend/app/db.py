@@ -32,3 +32,8 @@ async def close_pool() -> None:
     if _pool is not None:
         await _pool.close()
         _pool = None
+
+
+async def db_pool() -> asyncpg.Pool:
+    """FastAPI dependency: process-wide pool (overridable in tests)."""
+    return await get_pool()

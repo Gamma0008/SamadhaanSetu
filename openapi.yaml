@@ -124,3 +124,60 @@ components:
           description: Invalid challenge_id
         '404':
           description: Challenge not found
+  /api/v1/marketplace:
+    get:
+      summary: CSR/NGO pick feed (verified challenges, filters, max 20)
+      parameters:
+        - in: query
+          name: district
+          schema: {type: string}
+        - in: query
+          name: category
+          schema: {type: string, enum: [governance, livelihood]}
+        - in: query
+          name: budget_max
+          schema: {type: number, minimum: 0}
+          description: Total escrow locked per challenge must be <= this.
+        - in: query
+          name: status
+          schema: {type: string, enum: [verified, claimed, funded], default: verified}
+        - in: query
+          name: ref_lat
+          schema: {type: number, minimum: -90, maximum: 90, default: 23.35}
+        - in: query
+          name: ref_lon
+          schema: {type: number, minimum: -180, maximum: 180, default: 85.30}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 20, default: 20}
+      responses:
+        '200':
+          description: Up to 20 items ordered by verifications, upvotes
+        '422':
+          description: Filter validation error
+  /api/v1/marketplace/{challenge_id}/claim:
+    post:
+      summary: Claim a verified challenge (72h exclusive window)
+      parameters:
+        - in: path
+          name: challenge_id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimer_id]
+              properties:
+                claimer_id: {type: string}
+      responses:
+        '200':
+          description: Claimed with expires_at = claimed_at + 72h
+        '400':
+          description: Invalid challenge_id
+        '404':
+          description: Challenge not found
+        '409':
+          description: Already claimed or not verified

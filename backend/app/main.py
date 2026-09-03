@@ -11,7 +11,9 @@ import redis.asyncio as redis
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 
-from .db import close_pool, get_pool
+from . import claims as claims_routes
+from . import marketplace as marketplace_routes
+from .db import close_pool, db_pool, get_pool
 from .osm import district_from_osm, reverse_geocode
 from .r2 import presign_put
 from .schemas import CreateReq, UploadedReq
@@ -19,6 +21,9 @@ from .schemas import CreateReq, UploadedReq
 log = logging.getLogger("trisetu.main")
 
 app = FastAPI(title="TriSetu", version="0.1.0")
+
+app.include_router(marketplace_routes.router)
+app.include_router(claims_routes.router)
 
 # Fallback when R2 is unreachable/unconfigured (dev without keys, tests
 # that do not mock). Production intake returns real presigned URLs.
@@ -45,11 +50,6 @@ async def healthz():
     except Exception as e:
         rd = f"fail:{e}"
     return {"status": "ok", "version": "0.1.0", "postgres": pg, "redis": rd}
-
-
-async def db_pool() -> asyncpg.Pool:
-    """FastAPI dependency: process-wide asyncpg pool (overridable in tests)."""
-    return await get_pool()
 
 
 def upload_url_for(challenge_id: str, content_type: str) -> str:
@@ -115,8 +115,8 @@ async def create_challenge(
         # 3. INSERT challenge (parameterized; ON CONFLICT wins idempotency races).
         row = await conn.fetchrow(
             "INSERT INTO challenges"
-            " (client_request_id, title, description, category, geom, status)"
-            " VALUES ($1, $2, $3, $4, ST_MakePoint($5, $6)::geography, 'processing')"
+            " (client_request_id, title, description, category, geom, district, status)"
+            " VALUES ($1, $2, $3, $4, ST_MakePoint($5, $6)::geography, $7, 'processing')"
             " ON CONFLICT (client_request_id) DO NOTHING"
             " RETURNING id, status",
             effective_key,
@@ -125,6 +125,7 @@ async def create_challenge(
             req.category,
             req.lon,
             req.lat,
+            district,
         )
         if row is None:  # lost a race: another request inserted first
             existing = await conn.fetchrow(
