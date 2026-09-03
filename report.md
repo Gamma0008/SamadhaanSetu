@@ -20,3 +20,16 @@
 - Prereqs Verified: `psql sicp -c "SELECT PostGIS_Version();"` -> 3.6, `\d challenges` shows geography + CHECKs + GIST, ST_DWithin 10km of BIT Mesra returns only BIT Mesra (Ranchi Univ ~14.9km out), `UPDATE audit_log` -> ERROR append-only
 - Verification: `pytest -v` 4 passed (test_healthz + 3 db tests); tests use $1,$2 params only (no f-string SQL), explicit txn start + unconditional rollback = zero residue; 1 permanent probe audit_log row (actor_id='x') from manual enforcement check, undeletable by design
 - Next: Prompt 3 will build the FastAPI layer (challenge intake, OSM geotag via Nominatim + osm_cache, audit writes)
+
+## Step 3: Redis marketplace feed - Date: 2026-09-04 - Commit: 8f8c618
+
+- Files Created: backend/app/redis_client.py, backend/app/cache.py, backend/tests/test_redis.py; pinned fakeredis 2.37.1 in backend/pyproject.toml dev deps
+- Client: redis-py async 5.0.1, module `pool = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)`; URL from env only, no hardcoded password/credentials
+- PubSub: publish_marketplace(event) -> PUBLISH marketplace:new_verified + fan-out to in-process WS registry (ws_register/ws_unregister per-connection asyncio.Queue)
+- OSM cache: cache_osm(query, response, ttl=86400) -> SETEX osm:{query}; get_cached_osm on miss -> None
+- Rate limits: check_osm_rate() -> INCR osm_rate + EXPIRE 1, sleep 1s when count>1 (Nominatim 1 req/sec); check_rate_limit(key, limit, window=60) generic gate whose counter key always carries a 60s expiry
+- Stats: backend/app/cache.py get_stats() cached 60s via SETEX stats:marketplace (optional async compute() on miss)
+- Versions: redis-py 5.0.1 exact, fakeredis 2.37.1 (async API is fakeredis.aioredis, not fakeredis.asyncio), live server redis 8.10.1 PONG on localhost:6379
+- Verification: `pytest -v` 11 passed (4 prior + 7 redis: mock publish/setex asserts, fakeredis rate-window/TTL/round-trip/fanout/stats tests); live check PUBLISH received by subscriber, SETEX/GET round-trip ok, rate gate ok, keys cleaned up
+- Env fixes this step: backend/.venv gained pytest-asyncio (pytest 9.1.1->8.4.2 for compat) + locked runtime pins + fakeredis; REDIS_URL unset at import now falls back to localhost instead of raising
+- Next: Prompt 4 will build the FastAPI layer (challenge intake, OSM geotag via Nominatim + osm_cache, audit writes)
