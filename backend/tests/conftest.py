@@ -29,6 +29,9 @@ MIGRATION_SQL = (
 MIGRATION_002_SQL = (
     Path(__file__).resolve().parent.parent / "migrations" / "002_district.sql"
 ).read_text()
+MIGRATION_003_SQL = (
+    Path(__file__).resolve().parent.parent / "migrations" / "003_confirms.sql"
+).read_text()
 
 OSM_RANCHI = {
     "place_id": 1,
@@ -73,6 +76,8 @@ def _ensure_db():
             )
             if not has_district:
                 await conn.execute(MIGRATION_002_SQL)
+            if await conn.fetchval("SELECT to_regclass('public.confirms')") is None:
+                await conn.execute(MIGRATION_003_SQL)
         finally:
             await conn.close()
 
@@ -117,7 +122,7 @@ def _clean(monkeypatch):
         conn = await asyncpg.connect(TEST_DSN, statement_cache_size=0)
         try:
             await conn.execute(
-                "TRUNCATE audit_log, verifications, claims, escrow,"
+                "TRUNCATE audit_log, verifications, claims, escrow, confirms,"
                 " challenges, osm_cache"
             )
         finally:

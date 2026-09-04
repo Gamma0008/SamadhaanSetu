@@ -83,3 +83,10 @@ class ProofPresignReq(BaseModel):
     content_type: str = Field(
         default="image/jpeg", pattern="^image/(jpeg|png|webp)$"
     )
+
+
+class ConfirmReq(BaseModel):
+    milestone_n: int = Field(ge=1)
+    confirmer_id: str = Field(min_length=3, max_length=128)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)

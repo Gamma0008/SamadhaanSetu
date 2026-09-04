@@ -109,3 +109,17 @@
 - Curl: curl -X POST localhost:8000/api/v1/escrow/$ESCROW/proof -d '{"n":1,"lat":23.0401,"lon":84.5401,"media_key":"challenges/.../milestones/1.jpg"}' # ~15m -> 201
 - Curl: curl -X POST localhost:8000/api/v1/escrow/$ESCROW/proof -d '{"n":2,"lat":23.41,"lon":85.43,"media_key":"challenges/.../milestones/2.jpg"}' # ~100km -> 422
 - Next: Prompt 10 will build milestone citizen-confirm + escrow release flows
+
+## Step 10: Citizen confirms + milestone release - Date: 2026-09-04
+
+- Files Created: backend/app/confirms.py, backend/tests/test_confirms.py, backend/migrations/003_confirms.sql; edited backend/app/schemas.py (ConfirmReq), backend/app/main.py (router wiring), backend/tests/conftest.py (003 auto-apply + confirms in TRUNCATE), openapi.yaml (/escrow/{id}/confirm + /confirms)
+- Schema: confirms (escrow_id FK, milestone_n int, confirmer_id text, lat/lon float, created_at; PK all three = one confirm per citizen per milestone); applied to sicp via psql -f
+- Endpoints: POST /api/v1/escrow/{escrow_id}/confirm -> 201 {milestone_n, confirms, verified, released, status}; GET /api/v1/escrow/{escrow_id}/confirms -> ordered list
+- Flow: escrow exists else 404 (bad uuid also 404) -> challenge funded else 409 -> milestone exists (422) + has proof_key (422) -> ST_Distance + ST_DWithin(...,500) in one query -> outside: 422 "confirmer too far: {m:.0f}m > 500m" -> INSERT confirms ON CONFLICT DO NOTHING (None -> 409) -> COUNT >= 2: milestones[n-1].verified=true + audit milestone_released {n, confirms, distance_m} + PUBLISH marketplace:milestone_released (release-only, failure-tolerant) -> all milestones verified: challenges -> completed + audit challenge_completed
+- Citizen flow: NGO proof (fence 500m) -> citizen-a confirms (~15m, confirms=1, stays) -> citizen-b confirms (~15m, confirms=2, released) -> n=1,2,3 each twice -> completed (no officer signature anywhere)
+- Secure: 500m fence both sides (proof + confirm), PK uniqueness, funded-only, proof-required, all SQL parameterized $1..
+- Versions: no new deps
+- Tests: 5 (once stays unverified/funded, twice releases + milestone_released audit with distance, far 422, dup 409, all-3-twice -> completed + GET list of 6)
+- Verification: `pytest` 56 passed (51+5); live curl on sicp: confirm-1 {1, false, funded} -> confirm-2 {2, true, released} -> far 422 "confirmer too far: 99885m" -> GET [citizen-a, citizen-b] -> audit milestone_released; server stopped, sicp truncated to 0
+- Curl: curl -X POST localhost:8000/api/v1/escrow/$ESCROW/confirm -d '{"milestone_n":2,"confirmer_id":"citizen-a","lat":23.0401,"lon":84.5401}' (repeat citizen-b -> released)
+- Next: Prompt 11 will build dispute/arbitration + fund-return flows
