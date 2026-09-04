@@ -8,6 +8,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import redis_client
+from . import shovel
 from .db import db_pool
 from .schemas import ClaimReq
 
@@ -90,12 +91,14 @@ async def claim_challenge(
             "claimed",
             json.dumps({"expires_at": claim["expires_at"].isoformat()}),
         )
+    event = {
+        "type": "claimed",
+        "challenge_id": cid,
+        "claimer_id": req.claimer_id,
+    }
     try:
-        r = redis_client.pool
-        await r.publish(
-            CLAIMED_CHANNEL,
-            json.dumps({"challenge_id": cid, "claimer_id": req.claimer_id}),
-        )
+        await redis_client.publish_event(CLAIMED_CHANNEL, event)
+        await shovel.maybe_forward(CLAIMED_CHANNEL, event)
     except Exception as e:
         log.warning("claim publish failed: %s", type(e).__name__)
     return {

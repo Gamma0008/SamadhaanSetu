@@ -35,13 +35,22 @@ def ws_unregister(queue: asyncio.Queue, channel: str = MARKETPLACE_CHANNEL) -> N
         queues.discard(queue)
 
 
-async def publish_marketplace(event: dict, client=None) -> int:
-    """Publish a verified-challenge event to Redis PubSub + local WS queues."""
+async def publish_event(channel: str, event: dict, client=None) -> int:
+    """Publish a typed event to a feed channel + local WS queues.
+
+    Same fan-out as publish_marketplace but for any marketplace:* channel
+    (claimed, escrow_locked, milestone_proof, milestone_released).
+    """
     r = client or pool
     payload = json.dumps(event)
-    for queue in _subscribers.get(MARKETPLACE_CHANNEL, ()):
+    for queue in _subscribers.get(channel, ()):
         queue.put_nowait(event)
-    return await r.publish(MARKETPLACE_CHANNEL, payload)
+    return await r.publish(channel, payload)
+
+
+async def publish_marketplace(event: dict, client=None) -> int:
+    """Publish a verified-challenge event to Redis PubSub + local WS queues."""
+    return await publish_event(MARKETPLACE_CHANNEL, event, client)
 
 
 # --- OSM Nominatim cache (24h) + 1 req/sec rate limit ------------------------

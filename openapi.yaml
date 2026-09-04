@@ -270,6 +270,23 @@ components:
           description: Ordered confirm list
         '404':
           description: Escrow not found
+  /ws:
+    get:
+      summary: Live feed over WebSocket (ws://localhost:8000/ws)
+      description: |
+        Connect with a WebSocket client and receive {"channel","event"} frames
+        for marketplace:new_verified, marketplace:claimed,
+        marketplace:escrow_locked, marketplace:milestone_proof and
+        marketplace:milestone_released. Client text is ignored (heartbeats).
+      responses:
+        '101':
+          description: Switching protocols (use ws://, not http://)
+  /ws/test:
+    get:
+      summary: Manual trigger (fans a test event out to /ws clients)
+      responses:
+        '200':
+          description: '{ok: true, event: {type: test}}'
   /api/v1/challenges/{challenge_id}/uploaded:
     post:
       summary: Confirm the R2 PUT landed (MVP webhook stand-in)

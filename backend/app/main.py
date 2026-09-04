@@ -17,6 +17,7 @@ from . import escrow as escrow_routes
 from . import marketplace as marketplace_routes
 from . import proofs as proofs_routes
 from . import verifications as verifications_routes
+from . import ws as ws_routes
 from .db import close_pool, db_pool, get_pool
 from .osm import district_from_osm, reverse_geocode
 from .r2 import presign_put
@@ -32,6 +33,7 @@ app.include_router(escrow_routes.router)
 app.include_router(verifications_routes.router)
 app.include_router(proofs_routes.router)
 app.include_router(confirms_routes.router)
+app.include_router(ws_routes.router)
 
 # Fallback when R2 is unreachable/unconfigured (dev without keys, tests
 # that do not mock). Production intake returns real presigned URLs.

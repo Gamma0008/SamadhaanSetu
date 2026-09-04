@@ -14,6 +14,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import redis_client
+from . import shovel
 from .db import db_pool
 from .schemas import ConfirmReq
 
@@ -162,17 +163,16 @@ async def confirm_milestone(
             status = "completed"
     # 6. Notify on release (failure-tolerant).
     if released:
+        event = {
+            "type": "milestone_released",
+            "escrow_id": str(escrow["id"]),
+            "challenge_id": cid,
+            "milestone_n": req.milestone_n,
+            "confirms": count,
+        }
         try:
-            r = redis_client.pool
-            await r.publish(
-                RELEASE_CHANNEL,
-                json.dumps(
-                    {
-                        "escrow_id": str(escrow["id"]),
-                        "milestone_n": req.milestone_n,
-                    }
-                ),
-            )
+            await redis_client.publish_event(RELEASE_CHANNEL, event)
+            await shovel.maybe_forward(RELEASE_CHANNEL, event)
         except Exception as e:
             log.warning("release publish failed: %s", type(e).__name__)
     return {

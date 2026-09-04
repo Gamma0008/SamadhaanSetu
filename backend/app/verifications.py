@@ -14,6 +14,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import redis_client
+from . import shovel
 from .db import db_pool
 from .schemas import VerifyReq
 
@@ -91,10 +92,14 @@ async def add_verification(
             status = "verified"
     # 5. Notify the feed (failure-tolerant, like claims/escrow).
     if status == "verified":
+        event = {
+            "type": "quorum_reached",
+            "challenge_id": cid,
+            "verifiers": count,
+        }
         try:
-            await redis_client.publish_marketplace(
-                {"challenge_id": cid, "verifiers": count}
-            )
+            await redis_client.publish_marketplace(event)
+            await shovel.maybe_forward("marketplace:new_verified", event)
         except Exception as e:
             log.warning("quorum publish failed: %s", type(e).__name__)
     return {"challenge_id": cid, "verifiers": count, "status": status}

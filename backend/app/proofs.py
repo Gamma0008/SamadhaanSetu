@@ -15,6 +15,8 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 
 from .db import db_pool
+from . import redis_client
+from . import shovel
 from .osm import district_from_osm, reverse_geocode
 from .r2 import milestone_key_for, presign_put_for_key
 from .schemas import ProofPresignReq, ProofReq
@@ -24,6 +26,7 @@ log = logging.getLogger("trisetu.proofs")
 router = APIRouter(prefix="/api/v1", tags=["proofs"])
 
 PROOF_FENCE_M = 500
+PROOF_CHANNEL = "marketplace:milestone_proof"
 
 
 def _milestones_list(raw) -> list:
@@ -137,6 +140,19 @@ async def submit_proof(
                 }
             ),
         )
+    # 6. Notify the feed (failure-tolerant, like claims/escrow).
+    event = {
+        "type": "milestone_proof",
+        "escrow_id": str(escrow["id"]),
+        "challenge_id": cid,
+        "n": req.n,
+        "distance_m": distance_m,
+    }
+    try:
+        await redis_client.publish_event(PROOF_CHANNEL, event)
+        await shovel.maybe_forward(PROOF_CHANNEL, event)
+    except Exception as e:
+        log.warning("proof publish failed: %s", type(e).__name__)
     return {
         "escrow_id": str(escrow["id"]),
         "challenge_id": cid,

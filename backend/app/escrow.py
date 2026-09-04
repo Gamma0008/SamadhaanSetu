@@ -13,6 +13,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import redis_client
+from . import shovel
 from .db import db_pool
 from .schemas import EscrowReq
 
@@ -90,12 +91,15 @@ async def create_escrow(
             ),
         )
     # 6. Notify the feed (failure-tolerant, like claims).
+    event = {
+        "type": "escrow_locked",
+        "challenge_id": cid,
+        "funder_id": req.funder_id,
+        "amount": float(req.amount),
+    }
     try:
-        r = redis_client.pool
-        await r.publish(
-            ESCROW_CHANNEL,
-            json.dumps({"challenge_id": cid, "funder_id": req.funder_id}),
-        )
+        await redis_client.publish_event(ESCROW_CHANNEL, event)
+        await shovel.maybe_forward(ESCROW_CHANNEL, event)
     except Exception as e:
         log.warning("escrow publish failed: %s", type(e).__name__)
     return {

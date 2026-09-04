@@ -184,6 +184,63 @@ def test_proof_wrong_escrow_404(http, _clean):
     assert r.status_code == 404
 
 
+def test_proof_unfunded_409(http, _clean):
+    cid, eid = _seed_sync()
+    import asyncpg as _asyncpg
+
+    async def _unfund():
+        conn = await _asyncpg.connect(TEST_DSN, statement_cache_size=0)
+        try:
+            await conn.execute(
+                "UPDATE challenges SET status = 'claimed' WHERE id = $1::uuid",
+                cid,
+            )
+        finally:
+            await conn.close()
+
+    asyncio.run(_unfund())
+    r = http.post(
+        f"/api/v1/escrow/{eid}/proof",
+        json={
+            "n": 1,
+            "lat": NEAR_LAT,
+            "lon": NEAR_LON,
+            "media_key": f"challenges/{cid}/milestones/1.jpg",
+        },
+    )
+    assert r.status_code == 409
+
+
+def test_proof_bad_milestone_and_key_422(http, _clean):
+    cid, eid = _seed_sync()
+    r = http.post(
+        f"/api/v1/escrow/{eid}/proof",
+        json={
+            "n": 9,
+            "lat": NEAR_LAT,
+            "lon": NEAR_LON,
+            "media_key": f"challenges/{cid}/milestones/9.jpg",
+        },
+    )
+    assert r.status_code == 422
+    r = http.post(
+        f"/api/v1/escrow/{eid}/proof",
+        json={
+            "n": 1,
+            "lat": NEAR_LAT,
+            "lon": NEAR_LON,
+            "media_key": "someone-else/1.jpg",
+        },
+    )
+    assert r.status_code == 422
+
+
+def test_proof_presign_bad_milestone_422(http, _clean):
+    _, eid = _seed_sync()
+    r = http.post(f"/api/v1/milestones/{eid}/presign", json={"n": 9})
+    assert r.status_code == 422
+
+
 def test_audit_distance(http, _clean, httpx_mock):
     httpx_mock.add_response(json=OSM_GUMLA)
     cid, eid = _seed_sync()
