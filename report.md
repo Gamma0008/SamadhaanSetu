@@ -167,3 +167,10 @@
 - Tests: 2 (map stub + 3 milestone rows + audit entry + title; verified-status claim POST args); frontend suite 5 passed
 - Verification: `npm run build` green (/marketplace/[id] 4.02 kB dynamic); dev HTML grep clean (NO gradients/neon/purple); live gumla-demo verified via API then detail shell served 200 with gray-200 borders (data hydrates client-side, covered by jsdom tests); dev .env.local removed after check
 - Next: Prompt 15 will build /challenges submit + /audit explorer pages
+
+## Fix: CORS for browser frontend - Date: 2026-09-04 - Commit: 4de347e
+
+- Symptom: /marketplace showed "Failed to fetch" for every filter; curl worked, made-up data changed nothing
+- Cause: no CORSMiddleware - browser preflight OPTIONS from localhost:3000 got 405 with no CORS headers, so the browser blocked all :3000 -> :8000 fetches
+- Fix: backend/app/main.py CORSMiddleware allow_origins [localhost:3000, 127.0.0.1:3000], methods GET/POST/OPTIONS, headers Content-Type/Idempotency-Key (no wildcard, no credentials); restarted live server
+- Test: tests/test_health.py::test_cors_preflight_allows_frontend_origin (backend 65 passed); live preflight 200 + GET carries access-control-allow-origin; feed returns live rows (Gumla, Dumka, Khunti verified)
