@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API, getMarketplace, type MarketplaceItem } from "@/lib/api";
@@ -32,10 +31,6 @@ function lat2tile(lat: number, zoom = 13): number {
       2) *
       Math.pow(2, zoom),
   );
-}
-
-function thumbFallback(e: React.SyntheticEvent<HTMLImageElement>, lat: number, lon: number) {
-  e.currentTarget.src = `https://tile.openstreetmap.org/13/${lon2tile(lon)}/${lat2tile(lat)}.png`;
 }
 
 function wsUrl(): string {
@@ -211,14 +206,15 @@ export default function MarketplacePage() {
             className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm flex flex-col h-full"
           >
             <div className="h-[120px] overflow-hidden border-b border-gray-200 bg-gray-100">
-              <Image
-                src={`https://staticmap.openstreetmap.de/staticmap.php?center=${item.lat},${item.lon}&zoom=13&size=300x120&markers=${item.lat},${item.lon},red`}
+              {/* Plain img on purpose: next/image would fetch the tile
+                  server-side through its optimizer (spam + 500s when the
+                  tile host hiccups). Browser-side load only. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`https://tile.openstreetmap.org/13/${lon2tile(item.lon)}/${lat2tile(item.lat)}.png`}
                 alt={`Map ${item.district}`}
-                width={300}
-                height={120}
                 className="h-full w-full object-cover"
                 loading="lazy"
-                onError={(e) => thumbFallback(e, item.lat, item.lon)}
               />
             </div>
             <div className="flex flex-1 flex-col p-4">

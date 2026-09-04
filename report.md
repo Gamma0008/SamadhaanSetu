@@ -166,6 +166,13 @@
 - Tests: +1 (2 thumbs with Map-district alts, flex-col/h-full classes); suite 8 passed; `npm run lint` clean; `npm run build` green
 - Verification: dev HTML grep clean (NO gradients/neon/purple), skeleton animate-pulse in SSR, HTTP 200; killed stray dev servers (port 3000 had 2 leftovers), .env.local removed after check
 
+## Step 13.2: Fix dead staticmap host (ENOTFOUND spam) - Date: 2026-09-04
+
+- Symptom: terminal spammed with `fetch failed ... ENOTFOUND staticmap.openstreetmap.de`, no map previews
+- Cause: staticmap.openstreetmap.de does not resolve at all (000, service dead); worse, next/image routes remote images through its server-side optimizer, so every card triggered a failing server fetch loop - the browser onError fallback never got a chance
+- Fix: plain <img> (eslint-disable with reason: no server-side optimizer fetch for rate-limited tiles) pointing directly at https://tile.openstreetmap.org/13/{x}/{y}.png via lon2tile/lat2tile (verified 200 for Gumla tile 13/6019/3556); removed images.remotePatterns (no remote next/image left)
+- Verification: 8 tests pass (thumb src asserts tile host), lint clean, build green; dev log shows 0 fetch errors after fix, page 200; .env.local removed after check
+
 ## Step 14: Detail page + map + audit + actions - Date: 2026-09-04
 
 - Files Created: frontend/components/ChallengeMap.tsx, frontend/app/marketplace/[id]/page.tsx, frontend/__tests__/detail.test.tsx, backend/app/audit.py, backend/tests/test_audit.py; edited frontend/lib/api.ts (getChallengeById, getAudit), backend/app/main.py, openapi.yaml

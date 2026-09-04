@@ -74,12 +74,13 @@ describe("marketplace page", () => {
     expect(screen.getByText("Mahua cold storage")).toBeInTheDocument();
   });
 
-  it("renders a static map thumbnail per card", async () => {
+  it("renders a map thumbnail per card", async () => {
     render(<MarketplacePage />);
     const cards = await screen.findAllByTestId("marketplace-card");
     expect(cards).toHaveLength(2);
-    // next/image optimizes src; the origin survives URL-encoded in srcset.
-    expect(screen.getByAltText("Map Gumla")).toBeInTheDocument();
+    // Direct tile URL (no optimizer): Gumla lon 84.54 -> x 6020 at z13.
+    const gumla = screen.getByAltText("Map Gumla");
+    expect(gumla.getAttribute("src")).toContain("tile.openstreetmap.org/13/");
     expect(screen.getByAltText("Map Ranchi")).toBeInTheDocument();
   });
 
