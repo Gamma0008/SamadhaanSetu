@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API, getMarketplace, type MarketplaceItem } from "@/lib/api";
@@ -16,6 +17,26 @@ const FEED_EVENTS = new Set([
   "milestone_released",
   "test",
 ]);
+
+function lon2tile(lon: number, zoom = 13): number {
+  return Math.floor(((lon + 180) / 360) * Math.pow(2, zoom));
+}
+
+function lat2tile(lat: number, zoom = 13): number {
+  return Math.floor(
+    ((1 -
+      Math.log(
+        Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180),
+      ) /
+        Math.PI) /
+      2) *
+      Math.pow(2, zoom),
+  );
+}
+
+function thumbFallback(e: React.SyntheticEvent<HTMLImageElement>, lat: number, lon: number) {
+  e.currentTarget.src = `https://tile.openstreetmap.org/13/${lon2tile(lon)}/${lat2tile(lat)}.png`;
+}
 
 function wsUrl(): string {
   const base = API ?? "http://localhost:8000";
@@ -182,35 +203,50 @@ export default function MarketplacePage() {
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
         {visible.map((item) => (
           <div
             key={item.challenge_id}
             data-testid="marketplace-card"
-            className="rounded-md border border-gray-200 bg-white p-4 shadow-sm"
+            className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm flex flex-col h-full"
           >
-            <div className="text-xs text-gray-500">
-              {item.district} · {item.category} · {item.verifications} verifies
+            <div className="h-[120px] overflow-hidden border-b border-gray-200 bg-gray-100">
+              <Image
+                src={`https://staticmap.openstreetmap.de/staticmap.php?center=${item.lat},${item.lon}&zoom=13&size=300x120&markers=${item.lat},${item.lon},red`}
+                alt={`Map ${item.district}`}
+                width={300}
+                height={120}
+                className="h-full w-full object-cover"
+                loading="lazy"
+                onError={(e) => thumbFallback(e, item.lat, item.lon)}
+              />
             </div>
-            <div className="mt-2 line-clamp-2 text-sm font-medium text-gray-900">
-              {item.title}
+            <div className="flex flex-1 flex-col p-4">
+              <div className="text-xs text-gray-500">
+                {item.district} · {item.category} · {item.verifications} verifies
+              </div>
+              <div className="mt-2 line-clamp-2 min-h-[40px] text-sm font-medium text-gray-900">
+                {item.title}
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-xs text-gray-500">
+                  {item.distance_m != null
+                    ? `${(item.distance_m / 1000).toFixed(1)} km away`
+                    : (item.district ?? "")}
+                </span>
+                <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                  Verified
+                </span>
+              </div>
+              <div className="mt-3 border-t border-gray-100 pt-3">
+                <Link
+                  href={`/marketplace/${item.challenge_id}`}
+                  className="block rounded-md bg-gray-900 py-2 text-center text-sm text-white hover:bg-black"
+                >
+                  View details
+                </Link>
+              </div>
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-gray-500">
-                {item.distance_m != null
-                  ? `${(item.distance_m / 1000).toFixed(1)} km away`
-                  : ""}
-              </span>
-              <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                Verified
-              </span>
-            </div>
-            <Link
-              href={`/marketplace/${item.challenge_id}`}
-              className="mt-3 block rounded-md bg-gray-900 py-2 text-center text-sm text-white"
-            >
-              View details
-            </Link>
           </div>
         ))}
       </div>

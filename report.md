@@ -158,6 +158,14 @@
 - Verification: `npm test` 3 passed; `npm run build` green (/marketplace 14.9 kB static); dev-server HTML grep clean (NO gradients/neon/purple), HTTP 200; backend :8000 still healthy
 - Next: Prompt 14 will build /marketplace/[id] detail + claim/escrow actions
 
+## Step 13.1: Card alignment + map thumbnails - Date: 2026-09-04
+
+- Files Edited: frontend/app/marketplace/page.tsx, frontend/__tests__/marketplace.test.tsx, frontend/next.config.js (images.remotePatterns)
+- Alignment: grid auto-rows-fr + card flex flex-col h-full + content flex-1 + title min-h-[40px] line-clamp-2 -> equal heights, buttons on one baseline; distance fallback shows district when null; button row separated by border-t gray-100
+- Map thumb: h-[120px] border-b gray-200, static OSM 300x120 lazy (0 JS per card), onError falls back to single tile.openstreetmap.org tile via lon2tile/lat2tile (z13) helpers; next/image used (raw img trips @next/next/no-img-element), remotePatterns for staticmap + tile hosts
+- Tests: +1 (2 thumbs with Map-district alts, flex-col/h-full classes); suite 8 passed; `npm run lint` clean; `npm run build` green
+- Verification: dev HTML grep clean (NO gradients/neon/purple), skeleton animate-pulse in SSR, HTTP 200; killed stray dev servers (port 3000 had 2 leftovers), .env.local removed after check
+
 ## Step 14: Detail page + map + audit + actions - Date: 2026-09-04
 
 - Files Created: frontend/components/ChallengeMap.tsx, frontend/app/marketplace/[id]/page.tsx, frontend/__tests__/detail.test.tsx, backend/app/audit.py, backend/tests/test_audit.py; edited frontend/lib/api.ts (getChallengeById, getAudit), backend/app/main.py, openapi.yaml

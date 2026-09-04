@@ -68,8 +68,19 @@ describe("marketplace page", () => {
     for (const card of cards) {
       expect(card.className).toMatch("border-gray-200");
       expect(card.className).toMatch("bg-white");
+      expect(card.className).toMatch("flex-col");
+      expect(card.className).toMatch("h-full");
     }
     expect(screen.getByText("Mahua cold storage")).toBeInTheDocument();
+  });
+
+  it("renders a static map thumbnail per card", async () => {
+    render(<MarketplacePage />);
+    const cards = await screen.findAllByTestId("marketplace-card");
+    expect(cards).toHaveLength(2);
+    // next/image optimizes src; the origin survives URL-encoded in srcset.
+    expect(screen.getByAltText("Map Gumla")).toBeInTheDocument();
+    expect(screen.getByAltText("Map Ranchi")).toBeInTheDocument();
   });
 
   it("district filter changes fetch params", async () => {
