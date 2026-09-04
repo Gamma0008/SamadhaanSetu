@@ -202,3 +202,9 @@
 - Cause: no CORSMiddleware - browser preflight OPTIONS from localhost:3000 got 405 with no CORS headers, so the browser blocked all :3000 -> :8000 fetches
 - Fix: backend/app/main.py CORSMiddleware allow_origins [localhost:3000, 127.0.0.1:3000], methods GET/POST/OPTIONS, headers Content-Type/Idempotency-Key (no wildcard, no credentials); restarted live server
 - Test: tests/test_health.py::test_cors_preflight_allows_frontend_origin (backend 65 passed); live preflight 200 + GET carries access-control-allow-origin; feed returns live rows (Gumla, Dumka, Khunti verified)
+
+## Docs: README.md runbook created - Date: 2026-09-04
+
+- File: README.md at repo root (207 lines, 8 sections) - the runbook; report.md stays the ledger, openapi.yaml stays the contract
+- Content from real code only: pins from backend/pyproject.toml + frontend/package.json (Python 3.11.7, FastAPI 0.110.0, Next 14.1.0, Tailwind 3.4.1, Leaflet 1.9.4), OSM URL + User-Agent from app/osm.py, routes from app/* routers, schema from 001_init.sql, seed list from scripts/seed.sh, CORS from app/main.py
+- Verified while writing: pytest 65 passed (per-file counts asserted), all 3 doc curls pasted live (healthz ok, marketplace 200 with Dumka row, POST challenges 202 idempotent replay on seed-gumla-01), npm run build green (4 routes), markdown fences balanced, secrets scan clean, mermaid edges quoted
