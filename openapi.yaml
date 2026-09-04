@@ -302,6 +302,25 @@ components:
           description: Invalid challenge_id
         '404':
           description: Challenge not found
+  /api/v1/challenges:
+    get:
+      summary: All challenges, every status, newest first (feeds /challenges)
+      parameters:
+        - in: query
+          name: status
+          schema: {type: string, enum: [processing, awaiting_verify, verified, claimed, funded, completed]}
+          description: Omit for all statuses.
+        - in: query
+          name: district
+          schema: {type: string}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: Challenges ordered by created_at DESC
+        '422':
+          description: Bad status or limit
   /api/v1/challenges/{challenge_id}/uploaded:
     post:
       summary: Confirm the R2 PUT landed (MVP webhook stand-in)

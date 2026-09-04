@@ -208,3 +208,10 @@
 - File: README.md at repo root (207 lines, 8 sections) - the runbook; report.md stays the ledger, openapi.yaml stays the contract
 - Content from real code only: pins from backend/pyproject.toml + frontend/package.json (Python 3.11.7, FastAPI 0.110.0, Next 14.1.0, Tailwind 3.4.1, Leaflet 1.9.4), OSM URL + User-Agent from app/osm.py, routes from app/* routers, schema from 001_init.sql, seed list from scripts/seed.sh, CORS from app/main.py
 - Verified while writing: pytest 65 passed (per-file counts asserted), all 3 doc curls pasted live (healthz ok, marketplace 200 with Dumka row, POST challenges 202 idempotent replay on seed-gumla-01), npm run build green (4 routes), markdown fences balanced, secrets scan clean, mermaid edges quoted
+
+## Step 16: Challenges explorer (all statuses) - Date: 2026-09-04
+
+- Backend: backend/app/challenges_list.py GET /api/v1/challenges (?status= 6-state pattern, ?district=, ?limit= 1..100 default 20) -> newest-first rows with lat/lon/created_at; parameterized ($1::text IS NULL OR status=$1); wired in app/main.py + openapi.yaml path
+- Frontend: frontend/app/challenges/page.tsx (tabs All|Awaiting|Verified|Claimed|Funded -> ?status=), frontend/lib/api.ts getChallenges + ChallengeItem zod; card reuses 13.1/13.2 pattern (auto-rows-fr, flex-col h-full, 120px direct OSM tile, line-clamp-2); badge verified = bg-gray-900/text-white, others bg-gray-100/text-gray-700 raw status; detail links to /marketplace/[id]
+- Tests: backend/tests/test_challenges_list.py 4 (all-statuses incl key shape, status filter, district+limit, 422s); frontend/__tests__/challenges.test.tsx 3 (unfiltered mount, badge classes via span selector, tab refetch)
+- Verification: pytest 69 passed (65+4); jest 11 passed (8+3); lint clean; build green (/challenges 2.81 kB); live server restarted (no --reload; relaunched with DATABASE_URL/REDIS_URL env) -> GET /challenges?limit=100 returns 13 = SELECT count(*) (awaiting_verify 3, verified 9, claimed 1); /marketplace?status=verified still 9; /challenges page 200, 0 fetch errors, ERP grep clean; .env.local removed after check

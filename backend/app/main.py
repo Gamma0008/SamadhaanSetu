@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import audit as audit_routes
+from . import challenges_list as challenges_list_routes
 from . import claims as claims_routes
 from . import confirms as confirms_routes
 from . import escrow as escrow_routes
@@ -43,6 +44,7 @@ app.add_middleware(
 )
 
 app.include_router(marketplace_routes.router)
+app.include_router(challenges_list_routes.router)
 app.include_router(claims_routes.router)
 app.include_router(escrow_routes.router)
 app.include_router(verifications_routes.router)

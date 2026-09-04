@@ -64,6 +64,32 @@ export function markUploaded(challengeId: string, mediaKey: string): Promise<Upl
   });
 }
 
+// --- Challenges explorer ----------------------------------------------------
+
+const ChallengeItem = z.object({
+  challenge_id: z.string(),
+  title: z.string(),
+  category: z.string().nullable(),
+  district: z.string().nullable(),
+  status: z.string(),
+  verifications: z.number(),
+  upvotes: z.number(),
+  lat: z.number(),
+  lon: z.number(),
+  created_at: z.string(),
+});
+export type ChallengeItem = z.infer<typeof ChallengeItem>;
+
+export interface ChallengesParams {
+  status?: "processing" | "awaiting_verify" | "verified" | "claimed" | "funded" | "completed";
+  district?: string;
+  limit?: number;
+}
+
+export function getChallenges(params: ChallengesParams = {}): Promise<ChallengeItem[]> {
+  return req(`/api/v1/challenges${query(params)}`, z.array(ChallengeItem));
+}
+
 // --- Marketplace ----------------------------------------------------------
 
 const MarketplaceItem = z.object({
