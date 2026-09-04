@@ -4,4 +4,8 @@ module.exports = {
   testEnvironment: "jsdom",
   roots: ["<rootDir>/__tests__"],
   moduleNameMapper: { "^@/(.*)$": "<rootDir>/$1" },
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
+  transform: {
+    "^.+\\.tsx?$": ["ts-jest", { tsconfig: "<rootDir>/tsconfig.jest.json" }],
+  },
 };

@@ -147,3 +147,13 @@
 - Versions: Next 14.1.0, React 18.2.0, Tailwind 3.4.1, Leaflet 1.9.4 (+react-leaflet 4.2.1, @types), TS 5.3.3, zod 3.22.4, jest 29.7.0 - all pinned exact, no ^ on majors
 - Verification: `npm test` 1 passed (mocked-fetch getMarketplace); `npm run build` 0 type errors, static / route 137 B; fixes needed: jest moduleNameMapper for @/* alias, query() generic for MarketplaceParams index signature
 - Next: Prompt 13 will build the /marketplace + /challenges + /audit pages on this shell
+
+## Step 13: Marketplace list page - Date: 2026-09-04
+
+- Files Created: frontend/app/marketplace/page.tsx, frontend/__tests__/marketplace.test.tsx, frontend/jest.setup.js, frontend/tsconfig.jest.json; edited frontend/jest.config.js (alias + setup + ts-jest transform)
+- Page: H1 Marketplace text-xl semibold + muted sub; filters row (district select from distinct API districts, category select, budget input, black Apply); grid 1/2/3 cols gap-4; card = white + border-gray-200 + rounded-md + p-4 + shadow-sm; meta gray-500 12px, title gray-900 14px medium line-clamp-2, km-away gray-500, Verified badge gray-100/gray-700 12px, View button bg-gray-900 white sm block; empty state gray-500 "No verified problems"; "Showing N" footer (limit 20)
+- Fetch: getMarketplace({status verified, district?, category?, budget_max?, limit 20}) on mount + Apply; detail links /marketplace/[id] (page = next step)
+- Tests: 2 (render 2 mock cards assert border-gray-200/bg-white classes; district select + Apply asserts fetch called with {district Gumla, verified}); suite now 3 passed total
+- Gotchas: jest-dom needs setupFilesAfterEnv (not ...AfterEach) + CJS require in setup file (ts-jest ignores .js ESM) + `import "@testing-library/jest-dom"` in .tsx for types + tsconfig.jest.json override (Next forces jsx:preserve, tests need react-jsx); page uses Array.from not [...Set] (tsconfig target); dev .env.local removed after check (example only in git)
+- Verification: `npm test` 3 passed; `npm run build` green (/marketplace 14.9 kB static); dev-server HTML grep clean (NO gradients/neon/purple), HTTP 200; backend :8000 still healthy
+- Next: Prompt 14 will build /marketplace/[id] detail + claim/escrow actions
