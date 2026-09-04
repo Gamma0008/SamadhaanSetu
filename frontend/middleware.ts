@@ -6,5 +6,7 @@ export default createMiddleware({
 });
 
 export const config = {
-  matcher: ["/", "/(en|hi|bn)/:path*"],
+  // Catch / (locale redirect) + /en|hi|bn/* + legacy unprefixed
+  // paths like /marketplace (redirected to /en/marketplace).
+  matcher: ["/", "/(en|hi|bn)/:path*", "/((?!api|_next|_vercel|.*\\..*).*)"],
 };
