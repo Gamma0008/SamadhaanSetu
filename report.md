@@ -95,3 +95,17 @@
 - Verification: `pytest` 46 passed (41+5); live curl on sicp: intake -> awaiting_verify (verifications 0) -> prof 201 awaiting -> student 201 verified -> marketplace verified item (verifications 2) -> dup 409 -> GET [prof, student] -> audit created/triaged/verified/verified/quorum_reached; server stopped, sicp truncated to 0
 - Curl: curl -X POST localhost:8000/api/v1/verifications -d '{"challenge_id":"<id>","verifier_id":"prof-bit-mesra-01","verifier_type":"prof"}' (repeat with student -> verified)
 - Next: Prompt 9 will build milestone proof verification + release flows
+
+## Step 9: Milestone proofs + 500m geo fence - Date: 2026-09-04
+
+- Files Created: backend/app/proofs.py, backend/tests/test_proofs.py; edited backend/app/r2.py (presign_put_for_key + milestone_key_for, presign_put delegates), backend/app/schemas.py (ProofReq, ProofPresignReq), backend/app/main.py (router wiring), openapi.yaml (/escrow/{id}/proof + /milestones/{id}/presign)
+- Endpoints: POST /api/v1/escrow/{escrow_id}/proof -> 201 {n, distance_m, proof_district, verified, media_key}; POST /api/v1/milestones/{escrow_id}/presign -> 200 {media_key, upload_url} for challenges/{cid}/milestones/{n}.jpg
+- Flow: escrow exists else 404 (bad uuid also 404) -> challenge funded else 409 -> milestone n exists (422) + unverified (409) -> media_key must start with challenges/{cid}/ (422) -> ST_Distance + ST_DWithin(...,500) in one query (geom never leaves Postgres) -> outside: 422 "proof too far: {m:.0f}m > 500m" -> OSM reverse_geocode for proof district (cached tiers, failure-tolerant) -> milestones[n-1] += proof_key/proof_lat/proof_lon/proof_district (+verified=true when n==1, Start auto-verifies) -> audit milestone_proof {n, distance_m, district, media_key}
+- Secure: lat/lon Pydantic bounds, funded + claim-holder escrow only, presign-scoped media_key prefix, all SQL parameterized $1..
+- Versions: no new deps; reuses r2.py boto3 client (SigV4, ExpiresIn 3600)
+- Tests: 5 (near ~15m 201 + proof_key persisted + auto-verified + Gumla district, far ~100km 422 with "proof too far", presign r2.dev URL + Key/ExpiresIn asserts, bad/unknown escrow 404, audit distance_m + district payload)
+- Gotchas: pytest-httpx teardown fails on unconsumed mocks (far-fence test mocks no OSM call since the fence rejects first); Ranchi->Gumla is 99885m not >100km (assert >50km); `psql -tA -c INSERT..RETURNING` prints the command tag into captured ids (use SELECT/head -n1)
+- Verification: `pytest` 51 passed (46+5); live curl on sicp: presign SigV4 URL for milestones/1.jpg -> near proof 201 {distance_m 15.09, Gumla (live OSM), verified true} -> far proof 422 "proof too far: 99885m > 500m" -> audit milestone_proof row; server stopped, sicp truncated to 0
+- Curl: curl -X POST localhost:8000/api/v1/escrow/$ESCROW/proof -d '{"n":1,"lat":23.0401,"lon":84.5401,"media_key":"challenges/.../milestones/1.jpg"}' # ~15m -> 201
+- Curl: curl -X POST localhost:8000/api/v1/escrow/$ESCROW/proof -d '{"n":2,"lat":23.41,"lon":85.43,"media_key":"challenges/.../milestones/2.jpg"}' # ~100km -> 422
+- Next: Prompt 10 will build milestone citizen-confirm + escrow release flows

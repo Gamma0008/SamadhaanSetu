@@ -24,6 +24,10 @@ def media_key_for(challenge_id: str) -> str:
     return f"challenges/{challenge_id}.jpg"
 
 
+def milestone_key_for(challenge_id: str, n: int) -> str:
+    return f"challenges/{challenge_id}/milestones/{n}.jpg"
+
+
 def get_client():
     """Return the process-wide R2 client, building it on first use."""
     global r2
@@ -41,13 +45,18 @@ def get_client():
 
 def presign_put(challenge_id: str, content_type: str = "image/jpeg") -> str:
     """Presigned PUT URL for a challenge photo (valid 3600s)."""
+    return presign_put_for_key(media_key_for(challenge_id), content_type)
+
+
+def presign_put_for_key(key: str, content_type: str = "image/jpeg") -> str:
+    """Presigned PUT URL for an arbitrary key (e.g. milestone proofs)."""
     client = get_client()
     try:
         return client.generate_presigned_url(
             "put_object",
             Params={
                 "Bucket": os.getenv("R2_BUCKET"),
-                "Key": media_key_for(challenge_id),
+                "Key": key,
                 "ContentType": content_type,
             },
             ExpiresIn=PRESIGN_EXPIRES_SECONDS,

@@ -69,3 +69,17 @@ class VerifyReq(BaseModel):
     challenge_id: UUID
     verifier_id: str = Field(min_length=3, max_length=128)
     verifier_type: str = Field(pattern="^(prof|student|ngo|citizen)$")
+
+
+class ProofReq(BaseModel):
+    n: int = Field(ge=1)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    media_key: str = Field(min_length=1, max_length=512)
+
+
+class ProofPresignReq(BaseModel):
+    n: int = Field(ge=1)
+    content_type: str = Field(
+        default="image/jpeg", pattern="^image/(jpeg|png|webp)$"
+    )

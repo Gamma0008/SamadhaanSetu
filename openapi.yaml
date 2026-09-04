@@ -169,6 +169,65 @@ components:
           description: Invalid challenge_id
         '404':
           description: Challenge not found
+  /api/v1/escrow/{escrow_id}/proof:
+    post:
+      summary: Submit geo-fenced photo proof for milestone n (500m fence)
+      parameters:
+        - in: path
+          name: escrow_id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n, lat, lon, media_key]
+              properties:
+                n: {type: integer, minimum: 1}
+                lat: {type: number, minimum: -90, maximum: 90}
+                lon: {type: number, minimum: -180, maximum: 180}
+                media_key:
+                  type: string
+                  example: challenges/<uuid>/milestones/1.jpg
+      responses:
+        '201':
+          description: Proof stored + milestone_proof audit with distance_m
+        '404':
+          description: Escrow not found
+        '409':
+          description: Challenge not funded, or milestone already verified
+        '422':
+          description: Proof outside 500m, bad milestone n, or bad media_key
+  /api/v1/milestones/{escrow_id}/presign:
+    post:
+      summary: Presigned PUT for a milestone proof photo
+      parameters:
+        - in: path
+          name: escrow_id
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [n]
+              properties:
+                n: {type: integer, minimum: 1}
+                content_type:
+                  type: string
+                  default: image/jpeg
+                  enum: [image/jpeg, image/png, image/webp]
+      responses:
+        '200':
+          description: Key challenges/<uuid>/milestones/<n>.jpg + upload_url
+        '404':
+          description: Escrow not found
+        '502':
+          description: R2 presign failed
   /api/v1/challenges/{challenge_id}/uploaded:
     post:
       summary: Confirm the R2 PUT landed (MVP webhook stand-in)
