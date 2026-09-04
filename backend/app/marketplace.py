@@ -1,9 +1,10 @@
 """CSR/NGO pick feed: verified challenges with distance + escrow totals."""
 
 import asyncpg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 
 from .db import db_pool
+from .lang import resolve_lang
 
 router = APIRouter(prefix="/api/v1", tags=["marketplace"])
 
@@ -17,6 +18,8 @@ async def marketplace(
     ref_lat: float = Query(default=23.35, ge=-90, le=90),
     ref_lon: float = Query(default=85.30, ge=-180, le=180),
     limit: int = Query(default=20, ge=1, le=20),
+    lang: str | None = Query(default=None, pattern="^(en|hi|bn)$"),
+    accept_language: str | None = Header(default=None, alias="Accept-Language"),
     pool: asyncpg.Pool = Depends(db_pool),
 ):
     """Pick feed: filter by district/category/budget, nearest-first capable.
@@ -24,9 +27,15 @@ async def marketplace(
     ``budget_max`` compares against total escrow locked per challenge.
     ``distance_m`` is meters from (ref_lat, ref_lon). Newest-signal order:
     verifications DESC, upvotes DESC. Hard cap: 20 rows.
+    ``lang`` picks the title translation (hi/bn fall back to title).
     """
+    want = resolve_lang(lang, accept_language)
     rows = await pool.fetch(
-        "SELECT c.id, c.title, c.category, c.district, c.status,"
+        "SELECT c.id,"
+        " CASE WHEN $8 = 'hi' THEN COALESCE(c.title_hi, c.title)"
+        "  WHEN $8 = 'bn' THEN COALESCE(c.title_bn, c.title)"
+        "  ELSE c.title END AS title,"
+        " c.category, c.district, c.status,"
         " c.verifications, c.upvotes,"
         " ST_Distance(c.geom, ST_MakePoint($1, $2)::geography) AS distance_m,"
         " COALESCE((SELECT SUM(e.amount) FROM escrow e"
@@ -47,6 +56,7 @@ async def marketplace(
         category,
         budget_max,
         limit,
+        want,
     )
     return [
         {

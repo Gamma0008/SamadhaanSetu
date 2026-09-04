@@ -57,6 +57,7 @@ Notes: no Docker, everything on `localhost`. Postgres + PostGIS is the source of
 | TypeScript | 5.3.3 | `npm install typescript@5.3.3` |
 | zod | 3.22.4 | `npm install zod@3.22.4` |
 | jest | 29.7.0 | `npm install jest@29.7.0` |
+| next-intl | 3.12.0 | `npm install --save-exact next-intl@3.12.0` |
 
 Backend pins live in `backend/pyproject.toml`, frontend pins in `frontend/package.json`. Geocoding is OSM Nominatim `https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json` with mandatory header `User-Agent: SamadhaanSetu/1.0 (contact@samadhaansetu.in)`, 1 req/sec, Redis + `osm_cache` tiers. Contract is `openapi.yaml` at repo root.
 
@@ -119,6 +120,8 @@ Full contract: `openapi.yaml`. Base `http://localhost:8000`.
 | GET | `/api/v1/challenges/{id}/audit` | 200 ordered trail | `curl localhost:8000/api/v1/challenges/<id>/audit` |
 
 Auxiliary endpoints (same base, in `openapi.yaml`): `GET /healthz`, `GET /api/v1/verifications/{id}`, `GET /api/v1/escrow/{challenge_id}`, `POST /api/v1/milestones/{escrow_id}/presign`, `GET /api/v1/escrow/{escrow_id}/confirms`, `GET /ws/test`, and WebSocket `ws://localhost:8000/ws` pushing `{"channel","event"}` frames (`quorum_reached`, `claimed`, `escrow_locked`, `milestone_proof`, `milestone_released`).
+
+i18n: `POST /api/v1/challenges` accepts `lang: en|hi|bn` (default `en`, anything else 422); `GET /api/v1/marketplace?lang=hi` and `GET /api/v1/challenges?lang=hi` resolve `title_hi`/`title_bn` with fallback to `title`. `Accept-Language` header works when `?lang=` is absent. Migration `004_language.sql` adds `lang` + `title_hi` + `title_bn` + index.
 
 WS event envelopes (typed, fanned out per channel; client text is ignored):
 
@@ -198,9 +201,11 @@ Test files map 1:1 to routers:
 | `tests/test_ws.py` | broadcast, heartbeat ignore, quorum E2E |
 | `tests/test_audit.py` | ordered trail, 400/404 |
 
-Frontend routes: `/` redirects to `/marketplace` (filter grid, live badge, map thumbs), `/marketplace/[id]` (Leaflet map, milestone actions, audit timeline).
+Frontend routes: `/` redirects to `/en/marketplace` (filter grid, live badge, map thumbs), `/[locale]/marketplace/[id]` (Leaflet map, milestone actions, audit timeline).
 
-Build ledger: `report.md` Steps 1-15 plus CORS fix and card-thumbnail fixes is the journal; `openapi.yaml` is the contract. This README is the runbook.
+Build ledger: `report.md` Steps 1-18 plus fixes is the journal; `openapi.yaml` is the contract. This README is the runbook.
+
+Locales: web UI in `frontend/messages/{en,hi,bn}.json` (49 keys each, same shape) served at `/en|/hi|/bn/...` via `next-intl` middleware; header `LanguageSwitcher` persists to `localStorage` + `NEXT_LOCALE` cookie. Mobile spec-only files in `mobile/i18n/` share the same keys (`expo-localization 15.0` + `i18next 23.10` at build time).
 
 ---
 

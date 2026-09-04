@@ -84,6 +84,7 @@ export interface ChallengesParams {
   status?: "processing" | "awaiting_verify" | "verified" | "claimed" | "funded" | "completed";
   district?: string;
   limit?: number;
+  lang?: "en" | "hi" | "bn";
 }
 
 export function getChallenges(params: ChallengesParams = {}): Promise<ChallengeItem[]> {
@@ -115,15 +116,19 @@ export interface MarketplaceParams {
   ref_lat?: number;
   ref_lon?: number;
   limit?: number;
+  lang?: "en" | "hi" | "bn";
 }
 
 export function getMarketplace(params: MarketplaceParams = {}): Promise<MarketplaceItem[]> {
   return req(`/api/v1/marketplace${query(params)}`, z.array(MarketplaceItem));
 }
 
-export async function getChallengeById(challengeId: string): Promise<MarketplaceItem> {
+export async function getChallengeById(
+  challengeId: string,
+  lang: "en" | "hi" | "bn" = "en",
+): Promise<MarketplaceItem> {
   for (const status of ["verified", "claimed", "funded"] as const) {
-    const items = await getMarketplace({ status, limit: 20 });
+    const items = await getMarketplace({ status, limit: 20, lang });
     const found = items.find((i) => i.challenge_id === challengeId);
     if (found) return found;
   }

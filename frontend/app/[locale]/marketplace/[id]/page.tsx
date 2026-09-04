@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import {
   claimChallenge,
@@ -34,6 +35,8 @@ function inr(n: number): string {
 
 export default function DetailPage({ params }: { params: { id: string } }) {
   const id = params.id;
+  const td = useTranslations("detail");
+  const locale = useLocale();
   const [item, setItem] = useState<MarketplaceItem | null>(null);
   const [escrow, setEscrow] = useState<EscrowRes | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -54,7 +57,10 @@ export default function DetailPage({ params }: { params: { id: string } }) {
 
   const refresh = useCallback(async () => {
     try {
-      const found = await getChallengeById(id);
+      const found = await getChallengeById(
+        id,
+        locale as "en" | "hi" | "bn",
+      );
       setItem(found);
       const [e, a] = await Promise.all([
         getEscrow(id).catch(() => null),
@@ -67,7 +73,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, locale]);
 
   useEffect(() => {
     refresh();
@@ -87,8 +93,8 @@ export default function DetailPage({ params }: { params: { id: string } }) {
     }
   }
 
-  if (loading) return <p className="text-sm text-gray-500">Loading…</p>;
-  if (!item) return <p className="text-sm text-gray-500">{error ?? "Not found"}</p>;
+  if (loading) return <p className="text-sm text-gray-500">{td("loading")}</p>;
+  if (!item) return <p className="text-sm text-gray-500">{error ?? td("notFound")}</p>;
 
   return (
     <div>
@@ -123,16 +129,16 @@ export default function DetailPage({ params }: { params: { id: string } }) {
               />
             </div>
             <div className="mt-2 text-xs text-gray-500">
-              Location: {item.lat},{item.lon} · {item.district} (OSM)
+              {td("location")}: {item.lat},{item.lon} · {item.district} (OSM)
             </div>
           </div>
 
           <div className={cardCls}>
-            <div className="text-sm font-medium text-gray-900">Details</div>
+            <div className="text-sm font-medium text-gray-900">{td("details")}</div>
             <div className="mt-2 space-y-1 text-sm text-gray-500">
-              <div>Escrow locked: {inr(item.escrow_total)}</div>
+              <div>{td("escrowLocked")}: {inr(item.escrow_total)}</div>
               <div>
-                Distance:{" "}
+                {td("distance")}:{" "}
                 {item.distance_m != null
                   ? `${(item.distance_m / 1000).toFixed(1)} km`
                   : "—"}
@@ -141,7 +147,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
           </div>
 
           <div className={cardCls}>
-            <div className="mb-3 text-sm font-medium text-gray-900">Audit timeline</div>
+            <div className="mb-3 text-sm font-medium text-gray-900">{td("auditTimeline")}</div>
             <div className="space-y-3 border-l border-gray-200 pl-4">
               {audit.map((a, i) => (
                 <div key={i} className="relative">
@@ -153,7 +159,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                 </div>
               ))}
               {audit.length === 0 && (
-                <div className="text-sm text-gray-500">No audit entries</div>
+                <div className="text-sm text-gray-500">{td("noEntries")}</div>
               )}
             </div>
           </div>
@@ -161,7 +167,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
 
         <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <div className={cardCls}>
-            <div className="mb-2 text-sm font-medium text-gray-900">Claim</div>
+            <div className="mb-2 text-sm font-medium text-gray-900">{td("claim")}</div>
             {item.status === "verified" ? (
               <div className="space-y-2">
                 <input
@@ -182,19 +188,19 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                   }
                   className={btnPrimary}
                 >
-                  Claim - 72h hold
+                  {td("claimHold")}
                 </button>
               </div>
             ) : (
               <div className="text-xs text-gray-500">
-                Status {item.status} - claiming closed
+                Status {item.status} - {td("claimingClosed")}
               </div>
             )}
           </div>
 
           <div className={cardCls}>
-            <div className="mb-2 text-sm font-medium text-gray-900">Escrow</div>
-            {!escrow && <div className="text-xs text-gray-500">No funds locked yet</div>}
+            <div className="mb-2 text-sm font-medium text-gray-900">{td("escrow")}</div>
+            {!escrow && <div className="text-xs text-gray-500">{td("noFunds")}</div>}
             {escrow && (
               <div>
                 <div className="text-sm text-gray-900">{inr(escrow.amount)}</div>
@@ -214,14 +220,13 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                         </span>
                       ) : (
                         <span className="rounded border border-gray-200 px-2 py-1 text-xs text-gray-500">
-                          pending
-                        </span>
+                          {td("pending")}                        </span>
                       )}
                     </div>
                   ))}
                 </div>
                 <div className="mt-3 space-y-2">
-                  <div className="text-xs text-gray-500">Upload proof</div>
+                  <div className="text-xs text-gray-500">{td("uploadProof")}</div>
                   <input
                     aria-label="Proof milestone"
                     className={inputCls}
@@ -265,7 +270,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                     }
                     className={btnSecondary}
                   >
-                    Get upload key
+                    {td("getKey")}
                   </button>
                   <button
                     type="button"
@@ -283,7 +288,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                     }
                     className={btnPrimary}
                   >
-                    Submit proof
+                    {td("submitProof")}
                   </button>
                 </div>
               </div>
@@ -291,7 +296,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
           </div>
 
           <div className={cardCls}>
-            <div className="mb-2 text-sm font-medium text-gray-900">Confirm</div>
+            <div className="mb-2 text-sm font-medium text-gray-900">{td("confirm")}</div>
             <div className="space-y-2">
               <input
                 aria-label="Confirm milestone"
@@ -341,8 +346,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
                 }
                 className={btnSecondary}
               >
-                Confirm
-              </button>
+                {td("confirm")}              </button>
             </div>
           </div>
         </div>

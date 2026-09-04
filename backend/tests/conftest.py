@@ -32,6 +32,9 @@ MIGRATION_002_SQL = (
 MIGRATION_003_SQL = (
     Path(__file__).resolve().parent.parent / "migrations" / "003_confirms.sql"
 ).read_text()
+MIGRATION_004_SQL = (
+    Path(__file__).resolve().parent.parent / "migrations" / "004_language.sql"
+).read_text()
 
 OSM_RANCHI = {
     "place_id": 1,
@@ -78,6 +81,12 @@ def _ensure_db():
                 await conn.execute(MIGRATION_002_SQL)
             if await conn.fetchval("SELECT to_regclass('public.confirms')") is None:
                 await conn.execute(MIGRATION_003_SQL)
+            has_lang = await conn.fetchval(
+                "SELECT 1 FROM information_schema.columns"
+                " WHERE table_name = 'challenges' AND column_name = 'lang'"
+            )
+            if not has_lang:
+                await conn.execute(MIGRATION_004_SQL)
         finally:
             await conn.close()
 

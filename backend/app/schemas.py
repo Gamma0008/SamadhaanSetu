@@ -14,6 +14,7 @@ class CreateReq(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     actor_id: str = Field(default="citizen-anon", min_length=1, max_length=128)
+    lang: str = Field(default="en", pattern="^(en|hi|bn)$")
     content_type: str = Field(
         default="image/jpeg", pattern="^image/(jpeg|png|webp)$"
     )

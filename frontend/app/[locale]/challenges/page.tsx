@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { getChallenges, type ChallengeItem } from "@/lib/api";
 
 const TABS = [
-  { label: "All", value: undefined },
-  { label: "Awaiting", value: "awaiting_verify" },
-  { label: "Verified", value: "verified" },
-  { label: "Claimed", value: "claimed" },
-  { label: "Funded", value: "funded" },
+  { key: "all", value: undefined },
+  { key: "awaiting", value: "awaiting_verify" },
+  { key: "verified", value: "verified" },
+  { key: "claimed", value: "claimed" },
+  { key: "funded", value: "funded" },
 ] as const;
 
 type TabValue = (typeof TABS)[number]["value"];
@@ -31,10 +32,11 @@ function lat2tile(lat: number, zoom = 13): number {
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations("common");
   if (status === "verified") {
     return (
       <span className="rounded bg-gray-900 px-2 py-1 text-xs text-white">
-        Verified
+        {t("verified")}
       </span>
     );
   }
@@ -46,23 +48,33 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function ChallengesPage() {
+  const t = useTranslations("common");
+  const tc = useTranslations("challenges");
+  const locale = useLocale();
   const [items, setItems] = useState<ChallengeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabValue>(undefined);
 
-  const load = useCallback(async (status?: TabValue) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getChallenges({ status: status ?? undefined, limit: 20 });
-      setItems(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load challenges");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (status?: TabValue) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getChallenges({
+          status: status ?? undefined,
+          limit: 20,
+          lang: locale as "en" | "hi" | "bn",
+        });
+        setItems(data);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to load challenges");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [locale],
+  );
 
   useEffect(() => {
     load(undefined);
@@ -75,26 +87,26 @@ export default function ChallengesPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-gray-900">Challenges</h1>
+      <h1 className="text-xl font-semibold text-gray-900">{t("challenges")}</h1>
       <p className="mt-1 text-sm text-gray-500">
-        Every problem, all statuses, newest first
+        {tc("subtitle")}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Status filter">
-        {TABS.map((t) => (
+        {TABS.map((opt) => (
           <button
-            key={t.label}
+            key={opt.key}
             type="button"
             role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => select(t.value)}
+            aria-selected={tab === opt.value}
+            onClick={() => select(opt.value)}
             className={
-              tab === t.value
+              tab === opt.value
                 ? "rounded-md bg-gray-900 px-4 py-2 text-sm text-white"
                 : "rounded-md border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700"
             }
           >
-            {t.label}
+            {tc(`tabs.${opt.key}`)}
           </button>
         ))}
       </div>
@@ -112,7 +124,7 @@ export default function ChallengesPage() {
       {error && <p className="mt-6 text-sm text-gray-500">{error}</p>}
       {!loading && !error && items.length === 0 && (
         <div className="mt-6 rounded-md border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
-          No problems yet
+          {tc("empty")}
         </div>
       )}
 
@@ -150,10 +162,10 @@ export default function ChallengesPage() {
               </div>
               <div className="mt-3 border-t border-gray-100 pt-3">
                 <Link
-                  href={`/marketplace/${item.challenge_id}`}
+                  href={`/${locale}/marketplace/${item.challenge_id}`}
                   className="block rounded-md bg-gray-900 py-2 text-center text-sm text-white hover:bg-black"
                 >
-                  View details
+                  {t("viewDetails")}
                 </Link>
               </div>
             </div>
@@ -163,7 +175,7 @@ export default function ChallengesPage() {
 
       {!loading && !error && items.length > 0 && (
         <p className="mt-4 text-sm text-gray-500">
-          Showing {Math.min(items.length, 20)}
+          {t("showing")} {Math.min(items.length, 20)}
         </p>
       )}
     </div>

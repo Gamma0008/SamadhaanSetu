@@ -1,0 +1,65 @@
+{
+  "common": {
+    "marketplace": "Marketplace",
+    "challenges": "Challenges",
+    "audit": "Audit",
+    "viewDetails": "View details",
+    "verified": "Verified",
+    "showing": "Showing",
+    "live": "Live",
+    "connecting": "Connecting…",
+    "apply": "Apply",
+    "allDistricts": "All districts",
+    "allCategories": "All categories",
+    "maxBudget": "Max budget",
+    "searchPlaceholder": "Search title or district…",
+    "language": "Language"
+  },
+  "home": {
+    "title": "SamadhaanSetu",
+    "subtitle": "Where Problems Meet Partners"
+  },
+  "marketplace": {
+    "subtitle": "Verified problems ready for support",
+    "empty": "No verified problems",
+    "verifies": "verifies",
+    "kmAway": "km away"
+  },
+  "challenges": {
+    "subtitle": "Every problem, all statuses, newest first",
+    "empty": "No problems yet",
+    "tabs": {
+      "all": "All",
+      "awaiting": "Awaiting",
+      "verified": "Verified",
+      "claimed": "Claimed",
+      "funded": "Funded"
+    }
+  },
+  "audit": {
+    "title": "Audit Log",
+    "note": "Append-only ledger - No edits, no deletes",
+    "empty": "No audit entries yet",
+    "footer": "newest entries",
+    "noEntries": "No audit entries"
+  },
+  "detail": {
+    "details": "Details",
+    "escrowLocked": "Escrow locked",
+    "distance": "Distance",
+    "auditTimeline": "Audit timeline",
+    "claim": "Claim",
+    "claimHold": "Claim - 72h hold",
+    "claimingClosed": "claiming closed",
+    "escrow": "Escrow",
+    "noFunds": "No funds locked yet",
+    "uploadProof": "Upload proof",
+    "getKey": "Get upload key",
+    "submitProof": "Submit proof",
+    "confirm": "Confirm",
+    "pending": "pending",
+    "location": "Location",
+    "loading": "Loading…",
+    "notFound": "Not found"
+  }
+}

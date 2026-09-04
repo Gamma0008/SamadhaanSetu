@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { getAuditTrail, type LedgerEntry } from "@/lib/api";
 
@@ -10,6 +11,8 @@ function formatDate(iso: string): string {
 }
 
 export default function AuditPage() {
+  const t = useTranslations("audit");
+  const locale = useLocale();
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,9 +28,9 @@ export default function AuditPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-gray-900">Audit Log</h1>
+      <h1 className="text-xl font-semibold text-gray-900">{t("title")}</h1>
       <p className="mt-1 text-xs text-gray-500">
-        Append-only ledger - No edits, no deletes
+        {t("note")}
       </p>
 
       {loading && (
@@ -43,7 +46,7 @@ export default function AuditPage() {
       {error && <p className="mt-6 text-sm text-gray-500">{error}</p>}
       {!loading && !error && entries.length === 0 && (
         <div className="mt-6 rounded-md border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
-          No audit entries yet
+          {t("empty")}
         </div>
       )}
 
@@ -51,7 +54,7 @@ export default function AuditPage() {
         {entries.map((e, i) => (
           <Link
             key={`${e.challenge_id}-${e.action}-${e.created_at}-${i}`}
-            href={`/marketplace/${e.challenge_id}`}
+            href={`/${locale}/marketplace/${e.challenge_id}`}
             data-testid="audit-row"
             className="flex justify-between rounded-md border border-gray-200 bg-white p-3 hover:border-gray-400"
           >
@@ -70,7 +73,7 @@ export default function AuditPage() {
 
       {!loading && !error && entries.length > 0 && (
         <p className="mt-4 text-sm text-gray-500">
-          Showing {entries.length} newest entries
+          {t("showing")} {entries.length} {t("footer")}
         </p>
       )}
     </div>

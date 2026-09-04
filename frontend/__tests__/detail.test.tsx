@@ -1,7 +1,26 @@
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import DetailPage from "@/app/marketplace/[id]/page";
+import DetailPage from "@/app/[locale]/marketplace/[id]/page";
 import * as api from "@/lib/api";
+
+jest.mock("next-intl", () => {
+  const en = require("../messages/en.json");
+  const get = (obj: Record<string, unknown>, path: string): string => {
+    let cur: unknown = obj;
+    for (const p of path.split(".")) {
+      if (typeof cur !== "object" || cur === null) return path;
+      cur = (cur as Record<string, unknown>)[p];
+    }
+    return typeof cur === "string" ? cur : path;
+  };
+  return {
+    useTranslations:
+      (ns: string) =>
+      (key: string): string =>
+        get(en[ns] as Record<string, unknown>, key),
+    useLocale: () => "en",
+  };
+});
 
 jest.mock("@/lib/api", () => ({
   getChallengeById: jest.fn(),

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API, getMarketplace, type MarketplaceItem } from "@/lib/api";
 import Search from "@/components/Search";
@@ -39,6 +40,9 @@ function wsUrl(): string {
 }
 
 export default function MarketplacePage() {
+  const t = useTranslations("common");
+  const tm = useTranslations("marketplace");
+  const locale = useLocale();
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +64,7 @@ export default function MarketplacePage() {
           category: (f.category as "governance" | "livelihood") || undefined,
           budget_max: f.budget ? Number(f.budget) : undefined,
           limit: 20,
+          lang: locale as "en" | "hi" | "bn",
         });
         setItems(data);
       } catch (e) {
@@ -68,7 +73,7 @@ export default function MarketplacePage() {
         setLoading(false);
       }
     },
-    [district, category, budget],
+    [district, category, budget, locale],
   );
 
   const loadRef = useRef(load);
@@ -127,18 +132,18 @@ export default function MarketplacePage() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-gray-900">Marketplace</h1>
+        <h1 className="text-xl font-semibold text-gray-900">{t("marketplace")}</h1>
         <span className="flex items-center gap-1 text-xs text-gray-500">
           <span className="h-2 w-2 rounded-full bg-green-500" />
-          {live ? "Live" : "Connecting…"}
+          {live ? t("live") : t("connecting")}
         </span>
       </div>
       <p className="mt-1 text-sm text-gray-500">
-        Verified problems ready for support
+        {tm("subtitle")}
       </p>
 
       <div className="mt-4 space-y-2">
-        <Search onQuery={setTitleQuery} />
+        <Search onQuery={setTitleQuery} placeholder={t("searchPlaceholder")} />
         <div className="flex flex-wrap gap-2">
           <select
             aria-label="District"
@@ -146,7 +151,7 @@ export default function MarketplacePage() {
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
           >
-            <option value="">All districts</option>
+            <option value="">{t("allDistricts")}</option>
             {districts.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -159,14 +164,14 @@ export default function MarketplacePage() {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="">All categories</option>
+            <option value="">{t("allCategories")}</option>
             <option value="governance">governance</option>
             <option value="livelihood">livelihood</option>
           </select>
           <input
             aria-label="Max budget"
             className={inputCls}
-            placeholder="Max budget"
+            placeholder={t("maxBudget")}
             inputMode="numeric"
             value={budget}
             onChange={(e) => setBudget(e.target.value)}
@@ -176,7 +181,7 @@ export default function MarketplacePage() {
             onClick={() => load()}
             className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white"
           >
-            Apply
+            {t("apply")}
           </button>
         </div>
       </div>
@@ -194,8 +199,7 @@ export default function MarketplacePage() {
       {error && <p className="mt-6 text-sm text-gray-500">{error}</p>}
       {!loading && !error && visible.length === 0 && (
         <div className="mt-6 rounded-md border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
-          No verified problems
-        </div>
+          {tm("empty")}        </div>
       )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
@@ -219,7 +223,7 @@ export default function MarketplacePage() {
             </div>
             <div className="flex flex-1 flex-col p-4">
               <div className="text-xs text-gray-500">
-                {item.district} · {item.category} · {item.verifications} verifies
+                {item.district} · {item.category} · {item.verifications} {tm("verifies")}
               </div>
               <div className="mt-2 line-clamp-2 min-h-[40px] text-sm font-medium text-gray-900">
                 {item.title}
@@ -227,19 +231,19 @@ export default function MarketplacePage() {
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-xs text-gray-500">
                   {item.distance_m != null
-                    ? `${(item.distance_m / 1000).toFixed(1)} km away`
+                    ? `${(item.distance_m / 1000).toFixed(1)} ${tm("kmAway")}`
                     : (item.district ?? "")}
                 </span>
                 <span className="rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                  Verified
+                  {t("verified")}
                 </span>
               </div>
               <div className="mt-3 border-t border-gray-100 pt-3">
                 <Link
-                  href={`/marketplace/${item.challenge_id}`}
+                  href={`/${locale}/marketplace/${item.challenge_id}`}
                   className="block rounded-md bg-gray-900 py-2 text-center text-sm text-white hover:bg-black"
                 >
-                  View details
+                  {t("viewDetails")}
                 </Link>
               </div>
             </div>
@@ -249,7 +253,7 @@ export default function MarketplacePage() {
 
       {!loading && !error && visible.length > 0 && (
         <p className="mt-4 text-sm text-gray-500">
-          Showing {Math.min(visible.length, 20)}
+          {t("showing")} {Math.min(visible.length, 20)}
         </p>
       )}
     </div>

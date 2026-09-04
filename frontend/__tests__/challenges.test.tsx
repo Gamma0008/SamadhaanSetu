@@ -1,11 +1,30 @@
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import ChallengesPage from "@/app/challenges/page";
+import ChallengesPage from "@/app/[locale]/challenges/page";
 import * as api from "@/lib/api";
 
 jest.mock("@/lib/api", () => ({
   getChallenges: jest.fn(),
 }));
+
+jest.mock("next-intl", () => {
+  const en = require("../messages/en.json");
+  const get = (obj: Record<string, unknown>, path: string): string => {
+    let cur: unknown = obj;
+    for (const p of path.split(".")) {
+      if (typeof cur !== "object" || cur === null) return path;
+      cur = (cur as Record<string, unknown>)[p];
+    }
+    return typeof cur === "string" ? cur : path;
+  };
+  return {
+    useTranslations:
+      (ns: string) =>
+      (key: string): string =>
+        get(en[ns] as Record<string, unknown>, key),
+    useLocale: () => "en",
+  };
+});
 
 const mockedGetChallenges = api.getChallenges as jest.Mock;
 
@@ -52,6 +71,7 @@ describe("challenges page", () => {
     expect(mockedGetChallenges).toHaveBeenCalledWith({
       status: undefined,
       limit: 20,
+      lang: "en",
     });
   });
 
@@ -72,6 +92,7 @@ describe("challenges page", () => {
       expect(mockedGetChallenges).toHaveBeenCalledWith({
         status: "awaiting_verify",
         limit: 20,
+        lang: "en",
       }),
     );
     fireEvent.click(screen.getByRole("tab", { name: "Funded" }));
@@ -79,6 +100,7 @@ describe("challenges page", () => {
       expect(mockedGetChallenges).toHaveBeenCalledWith({
         status: "funded",
         limit: 20,
+        lang: "en",
       }),
     );
   });

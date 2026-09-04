@@ -1,11 +1,30 @@
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import MarketplacePage from "@/app/marketplace/page";
+import MarketplacePage from "@/app/[locale]/marketplace/page";
 import * as api from "@/lib/api";
 
 jest.mock("@/lib/api", () => ({
   getMarketplace: jest.fn(),
 }));
+
+jest.mock("next-intl", () => {
+  const en = require("../messages/en.json");
+  const get = (obj: Record<string, unknown>, path: string): string => {
+    let cur: unknown = obj;
+    for (const p of path.split(".")) {
+      if (typeof cur !== "object" || cur === null) return path;
+      cur = (cur as Record<string, unknown>)[p];
+    }
+    return typeof cur === "string" ? cur : path;
+  };
+  return {
+    useTranslations:
+      (ns: string) =>
+      (key: string): string =>
+        get(en[ns] as Record<string, unknown>, key),
+    useLocale: () => "en",
+  };
+});
 
 const mockedGetMarketplace = api.getMarketplace as jest.Mock;
 

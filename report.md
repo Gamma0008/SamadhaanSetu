@@ -228,3 +228,12 @@
 - Scope: every old-brand string in code, docs, config, all 3 case variants (loggers, FastAPI title, OSM User-Agent, R2_BUCKET, package names, layout header, openapi title, mobile-spec.md + pitch html, report history); sicp DB name unchanged
 - Left alone: frontend/package-lock.json (2 lock hits), .git/node_modules/.next/.venv; docs/mobile-spec.pdf rebuilt via /tmp/make_pdf.py (strings clean)
 - Verification: rg old-brand patterns, all 3 case variants -> 0 hits; pytest 72 passed (UA assert updated); build green; healthz ok on renamed code
+
+## Step 18: i18n English/Hindi/Bengali (task Section 16) - Date: 2026-09-04
+
+- Backend: migrations/004_language.sql (NOT 003 - taken by confirms) adds lang CHECK en|hi|bn DEFAULT en + title_hi/title_bn + idx; applied to sicp + sicp_test via conftest; app/lang.py resolve_lang (?lang= wins, Accept-Language falls back, never 422 on headers); schemas.py CreateReq.lang pattern; intake stores lang + MVP title copy (TODO Groq); marketplace + challenges_list title CASE with COALESCE fallback; openapi lang params
+- Frontend: next-intl 3.12.0 exact; messages/en|hi|bn.json 49 keys each (shape asserted equal); i18n.ts + middleware.ts (locales en/hi/bn, default en); routes moved app/* -> app/[locale]/* (git mv), root redirects to /en/marketplace; Header client component + LanguageSwitcher (localStorage + NEXT_LOCALE cookie, locale-prefixed push); pages pass lang to API; detail fully translated
+- Mobile: mobile/i18n/{index.ts,en,hi,bn}.json spec-only (i18next.init en/hi/bn, lng+fallback en; runtime expo-localization 15.0 + i18next 23.10 on install; switcher = Settings screen per spec)
+- Tests: backend/tests/test_i18n.py 3 (hi stored + title_hi copy, hi feed resolves महुआ title on both feeds, xx -> 422 x3); fixed teardown ERROR by dropping unconsumed httpx mock; frontend __tests__/switcher.test.tsx 2 (3 options, push + persist); suites 75 BE / 16 FE
+- Verification: pytest 75 passed; jest 16 passed; lint clean; build green (/[locale]/* + 50.1 kB middleware); live POST lang-hi-01 stored hi -> quorum -> verified -> ?lang=hi returns महुआ कोल्ड स्टोरेज चाहिए (en rows fall back); /en|/hi|/bn/marketplace all 200 with समाधानसेतु/সমাধানসেতু brands, 0 errors; .env.local removed after check
+- Lang table: en = default, titles as submitted | hi = title_hi else title, UI समाधानसेतु | bn = title_bn else title, UI সমাধানসেতু; refresh persists via cookie (middleware) + localStorage (switcher)

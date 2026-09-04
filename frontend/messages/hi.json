@@ -1,0 +1,65 @@
+{
+  "common": {
+    "marketplace": "मार्केटप्लेस",
+    "challenges": "समस्याएं",
+    "audit": "ऑडिट",
+    "viewDetails": "विवरण देखें",
+    "verified": "सत्यापित",
+    "showing": "दिखाया जा रहा",
+    "live": "लाइव",
+    "connecting": "जुड़ रहा…",
+    "apply": "लागू करें",
+    "allDistricts": "सभी जिले",
+    "allCategories": "सभी श्रेणियां",
+    "maxBudget": "अधिकतम बजट",
+    "searchPlaceholder": "शीर्षक या जिला खोजें…",
+    "language": "भाषा"
+  },
+  "home": {
+    "title": "समाधानसेतु",
+    "subtitle": "जहाँ समस्याएं साझेदारों से मिलती हैं"
+  },
+  "marketplace": {
+    "subtitle": "समर्थन के लिए तैयार सत्यापित समस्याएं",
+    "empty": "कोई सत्यापित समस्या नहीं",
+    "verifies": "सत्यापन",
+    "kmAway": "किमी दूर"
+  },
+  "challenges": {
+    "subtitle": "हर समस्या, सभी स्थितियां, नवीनतम पहले",
+    "empty": "अभी कोई समस्या नहीं",
+    "tabs": {
+      "all": "सभी",
+      "awaiting": "प्रतीक्षित",
+      "verified": "सत्यापित",
+      "claimed": "दावा किया",
+      "funded": "वित्तपोषित"
+    }
+  },
+  "audit": {
+    "title": "ऑडिट लॉग",
+    "note": "अपरिवर्तनीय बही - कोई संपादन नहीं, कोई विलोपन नहीं",
+    "empty": "अभी कोई ऑडिट प्रविष्टि नहीं",
+    "footer": "नवीनतम प्रविष्टियां",
+    "noEntries": "कोई ऑडिट प्रविष्टि नहीं"
+  },
+  "detail": {
+    "details": "विवरण",
+    "escrowLocked": "एस्क्रो लॉक",
+    "distance": "दूरी",
+    "auditTimeline": "ऑडिट टाइमलाइन",
+    "claim": "दावा",
+    "claimHold": "दावा - 72 घंटे होल्ड",
+    "claimingClosed": "दावा बंद",
+    "escrow": "एस्क्रो",
+    "noFunds": "अभी कोई राशि लॉक नहीं",
+    "uploadProof": "प्रमाण अपलोड करें",
+    "getKey": "अपलोड कुंजी लें",
+    "submitProof": "प्रमाण जमा करें",
+    "confirm": "पुष्टि करें",
+    "pending": "लंबित",
+    "location": "स्थान",
+    "loading": "लोड हो रहा…",
+    "notFound": "नहीं मिला"
+  }
+}

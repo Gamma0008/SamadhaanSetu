@@ -71,6 +71,11 @@ components:
         actor_id:
           type: string
           default: citizen-anon
+        lang:
+          type: string
+          default: en
+          enum: [en, hi, bn]
+          description: Stored on the challenge; feeds resolve titles via ?lang=.
         content_type:
           type: string
           default: image/jpeg
@@ -328,6 +333,10 @@ components:
         - in: query
           name: limit
           schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - in: query
+          name: lang
+          schema: {type: string, enum: [en, hi, bn]}
+          description: Title translation; Accept-Language header is the fallback.
       responses:
         '200':
           description: Challenges ordered by created_at DESC
@@ -390,6 +399,10 @@ components:
         - in: query
           name: limit
           schema: {type: integer, minimum: 1, maximum: 20, default: 20}
+        - in: query
+          name: lang
+          schema: {type: string, enum: [en, hi, bn]}
+          description: Title translation; Accept-Language header is the fallback.
       responses:
         '200':
           description: Up to 20 items ordered by verifications, upvotes

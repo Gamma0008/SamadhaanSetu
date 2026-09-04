@@ -1,0 +1,65 @@
+{
+  "common": {
+    "marketplace": "মার্কেটপ্লেস",
+    "challenges": "সমস্যাগুলি",
+    "audit": "অডিট",
+    "viewDetails": "বিস্তারিত দেখুন",
+    "verified": "যাচাইকৃত",
+    "showing": "দেখানো হচ্ছে",
+    "live": "লাইভ",
+    "connecting": "সংযোগ হচ্ছে…",
+    "apply": "প্রয়োগ করুন",
+    "allDistricts": "সব জেলা",
+    "allCategories": "সব বিভাগ",
+    "maxBudget": "সর্বোচ্চ বাজেট",
+    "searchPlaceholder": "শিরোনাম বা জেলা খুঁজুন…",
+    "language": "ভাষা"
+  },
+  "home": {
+    "title": "সমাধানসেতু",
+    "subtitle": "যেখানে সমস্যা অংশীদারদের সাথে মেলে"
+  },
+  "marketplace": {
+    "subtitle": "সহায়তার জন্য প্রস্তুত যাচাইকৃত সমস্যা",
+    "empty": "কোনো যাচাইকৃত সমস্যা নেই",
+    "verifies": "যাচাই",
+    "kmAway": "কিমি দূরে"
+  },
+  "challenges": {
+    "subtitle": "প্রতিটি সমস্যা, সব অবস্থা, নতুন আগে",
+    "empty": "এখনও কোনো সমস্যা নেই",
+    "tabs": {
+      "all": "সব",
+      "awaiting": "অপেক্ষমাণ",
+      "verified": "যাচাইকৃত",
+      "claimed": "দাবি করা",
+      "funded": "অর্থায়িত"
+    }
+  },
+  "audit": {
+    "title": "অডিট লগ",
+    "note": "অপরিবর্তনীয় খতিয়ান - কোনো সম্পাদনা নয়, কোনো মোছা নয়",
+    "empty": "এখনও কোনো অডিট এন্ট্রি নেই",
+    "footer": "নতুন এন্ট্রি",
+    "noEntries": "কোনো অডিট এন্ট্রি নেই"
+  },
+  "detail": {
+    "details": "বিস্তারিত",
+    "escrowLocked": "এসক্রো লক",
+    "distance": "দূরত্ব",
+    "auditTimeline": "অডিট টাইমলাইন",
+    "claim": "দাবি",
+    "claimHold": "দাবি - ৭২ ঘণ্টা হোল্ড",
+    "claimingClosed": "দাবি বন্ধ",
+    "escrow": "এসক্রো",
+    "noFunds": "এখনও কোনো তহবিল লক হয়নি",
+    "uploadProof": "প্রমাণ আপলোড করুন",
+    "getKey": "আপলোড কী নিন",
+    "submitProof": "প্রমাণ জমা দিন",
+    "confirm": "নিশ্চিত করুন",
+    "pending": "মুলতুবি",
+    "location": "অবস্থান",
+    "loading": "লোড হচ্ছে…",
+    "notFound": "পাওয়া যায়নি"
+  }
+}

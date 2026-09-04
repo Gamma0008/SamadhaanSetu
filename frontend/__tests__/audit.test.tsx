@@ -1,11 +1,30 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
-import AuditPage from "@/app/audit/page";
+import AuditPage from "@/app/[locale]/audit/page";
 import * as api from "@/lib/api";
 
 jest.mock("@/lib/api", () => ({
   getAuditTrail: jest.fn(),
 }));
+
+jest.mock("next-intl", () => {
+  const en = require("../messages/en.json");
+  const get = (obj: Record<string, unknown>, path: string): string => {
+    let cur: unknown = obj;
+    for (const p of path.split(".")) {
+      if (typeof cur !== "object" || cur === null) return path;
+      cur = (cur as Record<string, unknown>)[p];
+    }
+    return typeof cur === "string" ? cur : path;
+  };
+  return {
+    useTranslations:
+      (ns: string) =>
+      (key: string): string =>
+        get(en[ns] as Record<string, unknown>, key),
+    useLocale: () => "en",
+  };
+});
 
 const mockedGetAuditTrail = api.getAuditTrail as jest.Mock;
 
@@ -48,7 +67,7 @@ describe("audit page", () => {
     render(<AuditPage />);
     const rows = await screen.findAllByTestId("audit-row");
     expect(rows[0].getAttribute("href")).toBe(
-      "/marketplace/11111111-1111-1111-1111-111111111111",
+      "/en/marketplace/11111111-1111-1111-1111-111111111111",
     );
   });
 

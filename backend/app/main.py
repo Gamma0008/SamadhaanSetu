@@ -147,10 +147,16 @@ async def create_challenge(
         district = district_from_osm(geo)
 
         # 3. INSERT challenge (parameterized; ON CONFLICT wins idempotency races).
+        # i18n MVP: title stays as submitted; a copy lands in the lang's
+        # column so ?lang= feeds resolve today (TODO: Groq translate).
+        title_hi = req.title if req.lang == "hi" else None
+        title_bn = req.title if req.lang == "bn" else None
         row = await conn.fetchrow(
             "INSERT INTO challenges"
-            " (client_request_id, title, description, category, geom, district, status)"
-            " VALUES ($1, $2, $3, $4, ST_MakePoint($5, $6)::geography, $7, 'processing')"
+            " (client_request_id, title, description, category, geom, district, status,"
+            "  lang, title_hi, title_bn)"
+            " VALUES ($1, $2, $3, $4, ST_MakePoint($5, $6)::geography, $7, 'processing',"
+            "  $8, $9, $10)"
             " ON CONFLICT (client_request_id) DO NOTHING"
             " RETURNING id, status",
             effective_key,
@@ -160,6 +166,9 @@ async def create_challenge(
             req.lon,
             req.lat,
             district,
+            req.lang,
+            title_hi,
+            title_bn,
         )
         if row is None:  # lost a race: another request inserted first
             existing = await conn.fetchrow(
