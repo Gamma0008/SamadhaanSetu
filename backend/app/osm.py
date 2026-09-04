@@ -13,7 +13,7 @@ import httpx
 from . import redis_client
 
 # Required by the OSM usage policy: every request must carry a User-Agent.
-USER_AGENT = "TriSetu/1.0 (contact@trisetu.in)"
+USER_AGENT = "SamadhaanSetu/1.0 (contact@samadhaansetu.in)"
 NOMINATIM_URL = os.getenv(
     "OSM_NOMINATIM_URL", "https://nominatim.openstreetmap.org"
 ).rstrip("/")

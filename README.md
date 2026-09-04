@@ -1,4 +1,4 @@
-# TriSetu - Societal Innovation Collaboration Portal
+# SamadhaanSetu - Societal Innovation Collaboration Portal
 
 ## 1. Overview
 
@@ -58,7 +58,7 @@ Notes: no Docker, everything on `localhost`. Postgres + PostGIS is the source of
 | zod | 3.22.4 | `npm install zod@3.22.4` |
 | jest | 29.7.0 | `npm install jest@29.7.0` |
 
-Backend pins live in `backend/pyproject.toml`, frontend pins in `frontend/package.json`. Geocoding is OSM Nominatim `https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json` with mandatory header `User-Agent: TriSetu/1.0 (contact@trisetu.in)`, 1 req/sec, Redis + `osm_cache` tiers. Contract is `openapi.yaml` at repo root.
+Backend pins live in `backend/pyproject.toml`, frontend pins in `frontend/package.json`. Geocoding is OSM Nominatim `https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json` with mandatory header `User-Agent: SamadhaanSetu/1.0 (contact@samadhaansetu.in)`, 1 req/sec, Redis + `osm_cache` tiers. Contract is `openapi.yaml` at repo root.
 
 ## 4. Quick Start - No Docker
 
@@ -95,7 +95,7 @@ Env vars (`backend/.env.example`, no secrets in git):
 | `R2_ENDPOINT` | `https://ACCOUNT.r2.cloudflarestorage.com` |
 | `R2_ACCESS_KEY_ID` | `your_r..._key` |
 | `R2_SECRET_ACCESS_KEY` | `***` |
-| `R2_BUCKET` | `trisetu-media` |
+| `R2_BUCKET` | `samadhaansetu-media` |
 | `OSM_NOMINATIM_URL` | `https://nominatim.openstreetmap.org` |
 
 Without R2 keys intake still returns 202 with `upload_url: "mock-r2-url-to-be-replaced"`.
@@ -204,4 +204,4 @@ Build ledger: `report.md` Steps 1-15 plus CORS fix and card-thumbnail fixes is t
 
 ---
 
-License MIT. Contact @ TriSetu.
+License MIT. Contact @ SamadhaanSetu.

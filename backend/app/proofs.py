@@ -21,7 +21,7 @@ from .osm import district_from_osm, reverse_geocode
 from .r2 import milestone_key_for, presign_put_for_key
 from .schemas import ProofPresignReq, ProofReq
 
-log = logging.getLogger("trisetu.proofs")
+log = logging.getLogger("samadhaansetu.proofs")
 
 router = APIRouter(prefix="/api/v1", tags=["proofs"])
 

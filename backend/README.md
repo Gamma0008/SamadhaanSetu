@@ -1,4 +1,4 @@
-# TriSetu Backend - No Docker
+# SamadhaanSetu Backend - No Docker
 
 ## Prereqs (macOS)
 

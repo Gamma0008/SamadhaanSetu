@@ -17,7 +17,7 @@ from . import shovel
 from .db import db_pool
 from .schemas import EscrowReq
 
-log = logging.getLogger("trisetu.escrow")
+log = logging.getLogger("samadhaansetu.escrow")
 
 router = APIRouter(prefix="/api/v1", tags=["escrow"])
 

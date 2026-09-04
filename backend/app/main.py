@@ -1,4 +1,4 @@
-"""TriSetu FastAPI app: health, challenge intake (OSM geotag + idempotency)."""
+"""SamadhaanSetu FastAPI app: health, challenge intake (OSM geotag + idempotency)."""
 
 import asyncio
 import json
@@ -26,9 +26,9 @@ from .osm import district_from_osm, reverse_geocode
 from .r2 import presign_put
 from .schemas import CreateReq, UploadedReq
 
-log = logging.getLogger("trisetu.main")
+log = logging.getLogger("samadhaansetu.main")
 
-app = FastAPI(title="TriSetu", version="0.1.0")
+app = FastAPI(title="SamadhaanSetu", version="0.1.0")
 
 # Browser frontend (localhost:3000) calls this API cross-origin; without
 # these headers every fetch fails in the browser ("Failed to fetch") while

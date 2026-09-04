@@ -19,7 +19,7 @@ import logging
 import os
 import urllib.request
 
-log = logging.getLogger("trisetu.shovel")
+log = logging.getLogger("samadhaansetu.shovel")
 
 
 def enabled() -> bool:

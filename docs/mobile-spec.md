@@ -1,4 +1,4 @@
-# TRISETU - MOBILE APP SPECIFICATION
+# SAMADHAANSETU - MOBILE APP SPECIFICATION
 **Societal Innovation Collaboration Portal - Jharkhand**
 
 Version 1.0 | 2026-09-04 | Single Backend for Mobile + Web
@@ -43,11 +43,11 @@ Local: CREATE TABLE pending_challenges (client_request_id TEXT PRIMARY KEY, titl
 
 ## 6. MAPS - OSM EVERYWHERE
 
-Backend reverse_geocode(lat,lon) -> GET https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json Header User-Agent: TriSetu/1.0 + 3-tier cache Redis -> pg osm_cache -> live @1 req/sec -> district saved. Mobile: react-native-maps urlTemplate https://tile.openstreetmap.org/{z}/{x}/{y}.png. Web: Leaflet same tiles. Static thumb: https://staticmap.openstreetmap.de/staticmap.php?center=lat,lon&zoom=13&size=300x120&markers=lat,lon,red
+Backend reverse_geocode(lat,lon) -> GET https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json Header User-Agent: SamadhaanSetu/1.0 + 3-tier cache Redis -> pg osm_cache -> live @1 req/sec -> district saved. Mobile: react-native-maps urlTemplate https://tile.openstreetmap.org/{z}/{x}/{y}.png. Web: Leaflet same tiles. Static thumb: https://staticmap.openstreetmap.de/staticmap.php?center=lat,lon&zoom=13&size=300x120&markers=lat,lon,red
 
 ## 7. MEDIA - R2 FLOW
 
-Mobile: Picker -> compress -> POST /challenges -> 202 {upload_url: https://ACCOUNT.r2.cloudflarestorage.com/trisetu-media/challenges/{id}.jpg?X-Amz-Signature...} -> PUT upload_url --data-binary @photo.jpg -> POST /challenges/{id}/uploaded {media_key}. Web milestone: POST /milestones/{escrow_id}/presign -> PUT -> POST /escrow/{id}/proof {n, lat, lon, media_key} -> ST_DWithin 500m check. Bucket trisetu-media, region auto.
+Mobile: Picker -> compress -> POST /challenges -> 202 {upload_url: https://ACCOUNT.r2.cloudflarestorage.com/samadhaansetu-media/challenges/{id}.jpg?X-Amz-Signature...} -> PUT upload_url --data-binary @photo.jpg -> POST /challenges/{id}/uploaded {media_key}. Web milestone: POST /milestones/{escrow_id}/presign -> PUT -> POST /escrow/{id}/proof {n, lat, lon, media_key} -> ST_DWithin 500m check. Bucket samadhaansetu-media, region auto.
 
 ## 8. SHARED WORKFLOW
 

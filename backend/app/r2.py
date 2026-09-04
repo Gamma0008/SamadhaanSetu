@@ -12,7 +12,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, NoCredentialsError
 
-log = logging.getLogger("trisetu.r2")
+log = logging.getLogger("samadhaansetu.r2")
 
 # Overridable singleton (tests patch app.r2.r2 with a mock client).
 r2 = None

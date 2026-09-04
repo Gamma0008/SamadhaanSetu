@@ -18,7 +18,7 @@ from . import shovel
 from .db import db_pool
 from .schemas import ConfirmReq
 
-log = logging.getLogger("trisetu.confirms")
+log = logging.getLogger("samadhaansetu.confirms")
 
 router = APIRouter(prefix="/api/v1", tags=["confirms"])
 

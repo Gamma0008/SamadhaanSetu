@@ -18,7 +18,7 @@ from . import shovel
 from .db import db_pool
 from .schemas import VerifyReq
 
-log = logging.getLogger("trisetu.verifications")
+log = logging.getLogger("samadhaansetu.verifications")
 
 router = APIRouter(prefix="/api/v1", tags=["verifications"])
 

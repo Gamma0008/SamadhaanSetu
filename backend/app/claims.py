@@ -12,7 +12,7 @@ from . import shovel
 from .db import db_pool
 from .schemas import ClaimReq
 
-log = logging.getLogger("trisetu.claims")
+log = logging.getLogger("samadhaansetu.claims")
 
 router = APIRouter(prefix="/api/v1", tags=["marketplace"])
 

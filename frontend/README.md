@@ -1,6 +1,6 @@
-# TriSetu Frontend (NGO/CSR marketplace UI)
+# SamadhaanSetu Frontend (NGO/CSR marketplace UI)
 
-ERP-minimal web UI for the TriSetu backend (`http://localhost:8000`).
+ERP-minimal web UI for the SamadhaanSetu backend (`http://localhost:8000`).
 Zoho / Amazon-Seller style: white + gray + one black button. No gradients.
 
 ## Setup

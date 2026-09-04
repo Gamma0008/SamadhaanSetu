@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: TriSetu
+  title: SamadhaanSetu
   version: 0.1.0
   description: Citizen -> University -> NGO/CSR marketplace (no Docker, localhost).
 servers:
@@ -92,7 +92,7 @@ components:
           example: Ranchi
         upload_url:
           type: string
-          example: https://ACCOUNT.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
+          example: https://ACCOUNT.r2.cloudflarestorage.com/samadhaansetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
     EscrowReq:
       type: object
       required: [challenge_id, funder_id, amount, milestones]

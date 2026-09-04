@@ -23,7 +23,7 @@ from .redis_client import (
     ws_unregister,
 )
 
-log = logging.getLogger("trisetu.ws")
+log = logging.getLogger("samadhaansetu.ws")
 
 router = APIRouter(tags=["feed"])
 

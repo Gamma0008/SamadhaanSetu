@@ -27,7 +27,7 @@ def test_post_202(http, _clean, httpx_mock):
     assert body["challenge_id"]
     # OSM policy: mandatory User-Agent on the live call.
     sent = httpx_mock.get_request()
-    assert sent.headers["user-agent"] == "TriSetu/1.0 (contact@trisetu.in)"
+    assert sent.headers["user-agent"] == "SamadhaanSetu/1.0 (contact@samadhaansetu.in)"
     assert "/reverse" in str(sent.url)
     # Triage fake ran (delay patched to 0): queued for verification.
     # Confirmations now come from POST /api/v1/verifications, not triage.

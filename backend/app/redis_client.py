@@ -1,4 +1,4 @@
-"""TriSetu Redis client: marketplace PubSub feed, WS registry, OSM cache + rate limit.
+"""SamadhaanSetu Redis client: marketplace PubSub feed, WS registry, OSM cache + rate limit.
 
 Redis URL comes from the environment (never hardcoded). Local default has no
 password; production URLs carry credentials in REDIS_URL, not in code.

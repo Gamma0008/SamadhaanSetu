@@ -1,4 +1,4 @@
-# TriSetu Build Report
+# SamadhaanSetu Build Report
 
 ## Step 1: Scaffold - No Docker - Date: 2026-09-04 - Commit: a1b6577
 
@@ -39,7 +39,7 @@
 - Files Created: backend/app/schemas.py, backend/app/osm.py, backend/tests/test_challenges.py, openapi.yaml (repo root), backend/.coveragerc; rewrote backend/app/main.py (kept GET /healthz); pinned pytest-httpx 0.29.0 + pytest-cov 7.1.0 in dev deps
 - Endpoint: POST /api/v1/challenges -> 202 {challenge_id, status, district, upload_url: "mock-r2-url-to-be-replaced"} (Prompt 5 swaps in R2 presign)
 - Flow: idempotency (Idempotency-Key header else body client_request_id; UNIQUE + ON CONFLICT DO NOTHING wins races) -> OSM reverse geocode -> INSERT challenge (ST_MakePoint(lon,lat)::geography, parameterized $1..) -> INSERT audit_log created w/ district payload -> BackgroundTasks fake_triage (sleep 2s, verifications+1, triaged audit row)
-- OSM: GET https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json with mandatory User-Agent TriSetu/1.0 (contact@trisetu.in); 3-tier Redis (SETEX osm:reverse:lat,lon 24h) -> pg osm_cache (upsert) -> live call behind check_osm_rate 1/sec; upstream error -> 502; district chain state_district/county/city_district/city/town/village/state
+- OSM: GET https://nominatim.openstreetmap.org/reverse?lat=&lon=&format=json with mandatory User-Agent SamadhaanSetu/1.0 (contact@samadhaansetu.in); 3-tier Redis (SETEX osm:reverse:lat,lon 24h) -> pg osm_cache (upsert) -> live call behind check_osm_rate 1/sec; upstream error -> 502; district chain state_district/county/city_district/city/town/village/state
 - Validation (Pydantic v2, 422 on violation): lat ge-90 le90, lon ge-180 le180, title 10-200 chars, category governance|livelihood
 - Tests: isolated sicp_test DB (session fixture creates+migrates, per-test TRUNCATE), pytest-httpx mocks Nominatim, FakeRedis for endpoint Redis, hand-rolled _StubRedis/_FakePG for unit tiers; 11 challenge tests (5 spec: 202+Ranchi+User-Agent assert, idempotency same-id+1 row, lat 422, pg-cache-hit makes zero httpx calls, audit created+district; extras: 502, district fallbacks, 3 reverse_geocode tier tests, rate gate)
 - Verification: `pytest` 22 passed (1+3+7+11); `--cov=app.osm` 100%; live curl 202 district Ranchi for BIT Mesra coords, 422 for bad input, verifications=1 + created/triaged audit rows + pg cache row confirmed, demo server stopped and demo Redis keys removed
@@ -56,7 +56,7 @@
 - Webhook MVP: POST /api/v1/challenges/{id}/uploaded {media_key} -> 400 bad uuid / 404 unknown -> UPDATE challenges.media_key + audit media_uploaded, returns {challenge_id, media_key, status}
 - Tests: unittest.mock (no moto needed) with side_effect URL builder from Params; 5 tests (presign Key/ContentType/ExpiresIn params, URL has id + X-Amz-Expires + X-Amz-Signature, intake returns r2.dev URL, /uploaded audit+media_key, 404/400); conftest refactor keeps all prior tests green
 - OpenAPI: upload_url example is now a real presigned URL; added /uploaded path + content_type field
-- Verification: `pytest` 27 passed (1+3+7+11+5); live demo with dummy R2 env returned SigV4 URL https://demo123.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Expires=3600&X-Amz-SignedHeaders=content-type... (challenge_id in Key, content-type signed), /uploaded 200, media_key stored, audit chain created/triaged/media_uploaded; server stopped, demo Redis keys removed (demo rows remain in sicp_test test DB by append-only design)
+- Verification: `pytest` 27 passed (1+3+7+11+5); live demo with dummy R2 env returned SigV4 URL https://demo123.r2.cloudflarestorage.com/samadhaansetu-media/challenges/<uuid>.jpg?X-Amz-Expires=3600&X-Amz-SignedHeaders=content-type... (challenge_id in Key, content-type signed), /uploaded 200, media_key stored, audit chain created/triaged/media_uploaded; server stopped, demo Redis keys removed (demo rows remain in sicp_test test DB by append-only design)
 - Next: Prompt 6 will build verification/claims/escrow marketplace flows
 
 ## Step 6: Marketplace feed + 72h claims - Date: 2026-09-04 - Commit: e6028a7
@@ -141,7 +141,7 @@
 ## Step 12: Frontend ERP scaffold - Date: 2026-09-04
 
 - Files Created: frontend/package.json, tailwind.config.js, postcss.config.js, next.config.js, tsconfig.json, jest.config.js, app/layout.tsx, app/page.tsx, app/globals.css, lib/api.ts, __tests__/api.test.ts, .env.local.example, .gitignore, README.md
-- Shell: header "TriSetu" #111827 16px semibold + nav Marketplace|Challenges|Audit gray-500 14px + border-b gray-200 only, max-w-6xl mx-auto px-4; / redirects to /marketplace; body bg-white text-gray-900 antialiased 14px
+- Shell: header "SamadhaanSetu" #111827 16px semibold + nav Marketplace|Challenges|Audit gray-500 14px + border-b gray-200 only, max-w-6xl mx-auto px-4; / redirects to /marketplace; body bg-white text-gray-900 antialiased 14px
 - API client: lib/api.ts typed fetch + zod response validation for all 11 backend calls (createChallenge, markUploaded, getMarketplace, claimChallenge, addVerification, getVerifiers, createEscrow, getEscrow, submitProof, presignProof, confirmMilestone, getHealth); base URL from NEXT_PUBLIC_API_URL only
 - ERP tokens ONLY: #fff + #f5f5f5 + #e5e7eb + #111827 + #6b7280, black button, Inter 14px, radius 6px, shadow 0 1px 2px rgba(0,0,0,0.05); grep clean: NO gradients, NO neon, NO colorful text, NO glassmorphism, NO purple
 - Versions: Next 14.1.0, React 18.2.0, Tailwind 3.4.1, Leaflet 1.9.4 (+react-leaflet 4.2.1, @types), TS 5.3.3, zod 3.22.4, jest 29.7.0 - all pinned exact, no ^ on majors
@@ -222,3 +222,9 @@
 - Frontend: frontend/app/audit/page.tsx (H1 Audit Log + text-xs gray-500 append-only note, border-l gray-200 timeline, spec-exact row card, row click -> /marketplace/[id], footer count); frontend/lib/api.ts getAuditTrail(50) + LedgerEntry zod; detail page timeline already wired via getAudit (created -> quorum_reached -> claimed -> escrow_locked -> proof -> released)
 - Tests: +3 backend (newest-first + shape, limit=1, 422s) + 3 frontend (order + actor slice, detail href, empty state + note); suites 72 BE / 14 FE
 - Verification: pytest 72 passed; jest 14 passed; lint clean; build green (/audit 2.25 kB); live restart (env exports) -> psql count 57 = GET /audit?limit=200 (default 50 newest); UPDATE audit_log -> ERROR append-only confirmed live; /audit page 200, 0 fetch errors, ERP grep clean; stray :3000 process killed; .env.local removed after check
+
+## Rename: SamadhaanSetu -> SamadhaanSetu - Date: 2026-09-04
+
+- Scope: every old-brand string in code, docs, config, all 3 case variants (loggers, FastAPI title, OSM User-Agent, R2_BUCKET, package names, layout header, openapi title, mobile-spec.md + pitch html, report history); sicp DB name unchanged
+- Left alone: frontend/package-lock.json (2 lock hits), .git/node_modules/.next/.venv; docs/mobile-spec.pdf rebuilt via /tmp/make_pdf.py (strings clean)
+- Verification: rg old-brand patterns, all 3 case variants -> 0 hits; pytest 72 passed (UA assert updated); build green; healthz ok on renamed code

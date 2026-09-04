@@ -1,4 +1,4 @@
-"""TriSetu Postgres pool (asyncpg). PgBouncer-friendly: statement_cache_size=0."""
+"""SamadhaanSetu Postgres pool (asyncpg). PgBouncer-friendly: statement_cache_size=0."""
 
 import os
 
