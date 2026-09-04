@@ -137,3 +137,13 @@
 - E2E (sicp, localhost:8000): POST /challenges (202 processing) -> triage (awaiting_verify) -> 2x POST /verifications (verified, ws frame) -> GET /marketplace (shows it) -> POST /claim (72h) -> POST /escrow 300000 30/40/30 (funded) -> POST /milestones/presign -> PUT photo to R2 -> POST /proof n=1 near (15m, auto-verified) -> 2x POST /confirm n=2 near (released) -> n=1,2,3 x2 -> completed; every step appends audit_log, every mutation fans Redis + (optional) RMQ
 - Curl: websocat ws://localhost:8000/ws & curl -X POST localhost:8000/api/v1/verifications -d '{"challenge_id":"<id>","verifier_id":"prof-bit-mesra-01","verifier_type":"prof"}' -> ws receives {"type":"quorum_reached"} on second verifier
 - Next: Prompt 12 (if any) will build dispute/arbitration + fund-return flows - core marketplace COMPLETE
+
+## Step 12: Frontend ERP scaffold - Date: 2026-09-04
+
+- Files Created: frontend/package.json, tailwind.config.js, postcss.config.js, next.config.js, tsconfig.json, jest.config.js, app/layout.tsx, app/page.tsx, app/globals.css, lib/api.ts, __tests__/api.test.ts, .env.local.example, .gitignore, README.md
+- Shell: header "TriSetu" #111827 16px semibold + nav Marketplace|Challenges|Audit gray-500 14px + border-b gray-200 only, max-w-6xl mx-auto px-4; / redirects to /marketplace; body bg-white text-gray-900 antialiased 14px
+- API client: lib/api.ts typed fetch + zod response validation for all 11 backend calls (createChallenge, markUploaded, getMarketplace, claimChallenge, addVerification, getVerifiers, createEscrow, getEscrow, submitProof, presignProof, confirmMilestone, getHealth); base URL from NEXT_PUBLIC_API_URL only
+- ERP tokens ONLY: #fff + #f5f5f5 + #e5e7eb + #111827 + #6b7280, black button, Inter 14px, radius 6px, shadow 0 1px 2px rgba(0,0,0,0.05); grep clean: NO gradients, NO neon, NO colorful text, NO glassmorphism, NO purple
+- Versions: Next 14.1.0, React 18.2.0, Tailwind 3.4.1, Leaflet 1.9.4 (+react-leaflet 4.2.1, @types), TS 5.3.3, zod 3.22.4, jest 29.7.0 - all pinned exact, no ^ on majors
+- Verification: `npm test` 1 passed (mocked-fetch getMarketplace); `npm run build` 0 type errors, static / route 137 B; fixes needed: jest moduleNameMapper for @/* alias, query() generic for MarketplaceParams index signature
+- Next: Prompt 13 will build the /marketplace + /challenges + /audit pages on this shell
