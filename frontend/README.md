@@ -18,7 +18,17 @@ Backend must be running first (see repo `report.md` Steps 1-11).
 
 - `npm run dev` - local dev server
 - `npm run build` - production build (0 type errors required)
-- `npm test` - jest unit tests (`__tests__/api.test.ts`)
+- `npm run lint` - eslint, 0 warnings/errors required
+- `npm test` - jest unit tests (`__tests__/`)
+- `./scripts/seed.sh` - 10 Jharkhand challenges + 2 verifies each (needs backend :8000 + psql sicp)
+
+## Pages
+
+- `/` -> `/marketplace`: filters (district/category/budget), debounced
+  title search, card grid, WS Live badge (auto-refetch on
+  quorum/claim/escrow/proof/release events, no reload)
+- `/marketplace/[id]`: OSM map, audit timeline, claim / escrow / proof /
+  confirm actions
 
 ## Design tokens (ONLY these)
 

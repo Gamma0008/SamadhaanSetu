@@ -39,12 +39,26 @@ const CARDS = [
 ];
 
 describe("marketplace page", () => {
+  let wsInstances: {
+    onopen: (() => void) | null;
+    onmessage: ((ev: { data: string }) => void) | null;
+    close: jest.Mock;
+  }[];
+
   beforeEach(() => {
     mockedGetMarketplace.mockResolvedValue(CARDS);
+    wsInstances = [];
+    global.WebSocket = jest.fn().mockImplementation(() => {
+      const inst = { onopen: null, onmessage: null, close: jest.fn() };
+      wsInstances.push(inst);
+      return inst;
+    }) as unknown as typeof WebSocket;
   });
 
   afterEach(() => {
     jest.clearAllMocks();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (global as any).WebSocket;
   });
 
   it("renders 2 cards with border class", async () => {
@@ -72,5 +86,28 @@ describe("marketplace page", () => {
         expect.objectContaining({ district: "Gumla", status: "verified" }),
       );
     });
+  });
+
+  it("live feed refetches on quorum message", async () => {
+    render(<MarketplacePage />);
+    await screen.findAllByTestId("marketplace-card");
+    expect(mockedGetMarketplace).toHaveBeenCalledTimes(1);
+
+    const inst = wsInstances[0];
+    inst.onopen?.();
+    expect(await screen.findByText("Live")).toBeInTheDocument();
+
+    inst.onmessage?.({
+      data: JSON.stringify({ channel: "x", event: { type: "quorum_reached" } }),
+    });
+    await waitFor(() => {
+      expect(mockedGetMarketplace).toHaveBeenCalledTimes(2);
+    });
+
+    inst.onmessage?.({
+      data: JSON.stringify({ channel: "x", event: { type: "unrelated" } }),
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockedGetMarketplace).toHaveBeenCalledTimes(2);
   });
 });

@@ -168,6 +168,19 @@
 - Verification: `npm run build` green (/marketplace/[id] 4.02 kB dynamic); dev HTML grep clean (NO gradients/neon/purple); live gumla-demo verified via API then detail shell served 200 with gray-200 borders (data hydrates client-side, covered by jsdom tests); dev .env.local removed after check
 - Next: Prompt 15 will build /challenges submit + /audit explorer pages
 
+## Step 15: Search + WS live + seed + final polish - Date: 2026-09-04
+
+- Files Created: frontend/components/Search.tsx, frontend/scripts/seed.sh, frontend/__tests__/search.test.tsx, frontend/.eslintrc.json; edited frontend/app/marketplace/page.tsx, frontend/__tests__/marketplace.test.tsx, frontend/package.json (eslint 8.57.0 + eslint-config-next 14.1.0), frontend/README.md
+- Search: controlled input, 300ms debounce, lowercase query; page filters loaded items by title/district client-side (district/category/budget stay server-side via Apply)
+- Live: page opens ws://localhost:8000/ws (derived from NEXT_PUBLIC_API_URL), green-dot badge shows Live/Connecting; quorum/claim/escrow/proof/release/test frames trigger refetch, others ignored; socket closed on unmount; wsUrl falls back to localhost:8000 when API is unmocked-undefined
+- Seed: scripts/seed.sh creates 10 Jharkhand challenges (Gumla x2, Dumka, Ranchi, Khunti, Dhanbad, Hazaribagh, Bokaro, Palamu, Simdega) with idempotency keys, sleeps for triage, verifies each twice with prof/student; quoting bug fixed (missing close-quote after $4 broke lat/lon JSON)
+- Polish: loading skeleton animate-pulse bg-gray-100, empty state dashed-border box gray-500 14px, ONLY green allowed (live dot)
+- Tests: 7 passed (search debounce, WS open/refetch/ignore, prior 4); `npm run lint` 0 warnings/errors; `npm run build` green
+- Gotchas: mocked @/lib/api leaves API undefined -> wsUrl must not assume it; next lint needs .eslintrc.json present or it prompts interactively
+- Verification: live raw-socket client got test frame on the page's channel (no sicp mutation); 2-tab demo = same mechanism as Step 11 (publish -> all connected sockets, proven); seed.sh bash -n clean (NOT run against live sicp to protect real Khunti/Dumka rows)
+- Demo: ./scripts/seed.sh && open localhost:3000/marketplace (10 cards) + localhost:3000/marketplace tab2 -> verify in tab1 -> tab2 refreshes via WS
+- Next: Prompt 16 will build /challenges submit + /audit explorer pages - marketplace track COMPLETE
+
 ## Fix: CORS for browser frontend - Date: 2026-09-04 - Commit: 4de347e
 
 - Symptom: /marketplace showed "Failed to fetch" for every filter; curl worked, made-up data changed nothing
