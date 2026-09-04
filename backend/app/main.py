@@ -9,6 +9,7 @@ from uuid import UUID
 import asyncpg
 import redis.asyncio as redis
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import audit as audit_routes
@@ -27,6 +28,19 @@ from .schemas import CreateReq, UploadedReq
 log = logging.getLogger("trisetu.main")
 
 app = FastAPI(title="TriSetu", version="0.1.0")
+
+# Browser frontend (localhost:3000) calls this API cross-origin; without
+# these headers every fetch fails in the browser ("Failed to fetch") while
+# curl keeps working. Local dev origins only, no credentials, no wildcard.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Idempotency-Key"],
+)
 
 app.include_router(marketplace_routes.router)
 app.include_router(claims_routes.router)

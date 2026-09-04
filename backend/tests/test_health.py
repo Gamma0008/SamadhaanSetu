@@ -6,3 +6,16 @@ def test_healthz():
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
     assert "version" in r.json()
+
+
+def test_cors_preflight_allows_frontend_origin():
+    """Browser preflight from localhost:3000 must pass (else 'Failed to fetch')."""
+    r = client.options(
+        "/api/v1/marketplace",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert r.status_code == 200
+    assert r.headers["access-control-allow-origin"] == "http://localhost:3000"
