@@ -122,6 +122,53 @@ components:
               title: {type: string}
               proof_key: {type: string, nullable: true}
               verified: {type: boolean, default: false}
+    VerifyReq:
+      type: object
+      required: [challenge_id, verifier_id, verifier_type]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        verifier_id:
+          type: string
+          minLength: 3
+          example: prof-bit-mesra-01
+        verifier_type:
+          type: string
+          enum: [prof, student, ngo, citizen]
+  /api/v1/verifications:
+    post:
+      summary: Confirm a challenge (quorum of 2 distinct verifiers -> verified)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyReq'
+      responses:
+        '201':
+          description: Recorded; {challenge_id, verifiers, status}
+        '404':
+          description: Challenge not found
+        '409':
+          description: Not awaiting verification, or duplicate verifier
+        '422':
+          description: verifier_id too short or bad verifier_type
+  /api/v1/verifications/{challenge_id}:
+    get:
+      summary: List the verifiers who confirmed a challenge
+      parameters:
+        - in: path
+          name: challenge_id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Ordered verifier list
+        '400':
+          description: Invalid challenge_id
+        '404':
+          description: Challenge not found
   /api/v1/challenges/{challenge_id}/uploaded:
     post:
       summary: Confirm the R2 PUT landed (MVP webhook stand-in)

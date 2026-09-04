@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from . import claims as claims_routes
 from . import escrow as escrow_routes
 from . import marketplace as marketplace_routes
+from . import verifications as verifications_routes
 from .db import close_pool, db_pool, get_pool
 from .osm import district_from_osm, reverse_geocode
 from .r2 import presign_put
@@ -26,6 +27,7 @@ app = FastAPI(title="TriSetu", version="0.1.0")
 app.include_router(marketplace_routes.router)
 app.include_router(claims_routes.router)
 app.include_router(escrow_routes.router)
+app.include_router(verifications_routes.router)
 
 # Fallback when R2 is unreachable/unconfigured (dev without keys, tests
 # that do not mock). Production intake returns real presigned URLs.
@@ -64,10 +66,16 @@ def upload_url_for(challenge_id: str, content_type: str) -> str:
 
 
 async def fake_triage(pool: asyncpg.Pool, challenge_id: str) -> None:
-    """Triage fake: pretend an expert picked the challenge up for review."""
+    """Triage fake: move the challenge into the verification queue.
+
+    Only flips processing -> awaiting_verify + a triaged audit row.
+    Confirmations (and the verifications counter) now come from the real
+    quorum endpoint POST /api/v1/verifications, not from here.
+    """
     await asyncio.sleep(TRIAGE_DELAY_SECONDS)
     await pool.execute(
-        "UPDATE challenges SET verifications = verifications + 1 WHERE id = $1::uuid",
+        "UPDATE challenges SET status = 'awaiting_verify'"
+        " WHERE id = $1::uuid AND status = 'processing'",
         challenge_id,
     )
     await pool.execute(
@@ -77,7 +85,7 @@ async def fake_triage(pool: asyncpg.Pool, challenge_id: str) -> None:
         "triage-bot",
         "system",
         "triaged",
-        json.dumps({"verifications": 1}),
+        json.dumps({"status": "awaiting_verify"}),
     )
 
 

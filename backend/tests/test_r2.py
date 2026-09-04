@@ -73,7 +73,8 @@ async def test_uploaded_inserts_audit(http, _clean, httpx_mock):
     assert r.json() == {
         "challenge_id": challenge_id,
         "media_key": media_key,
-        "status": "processing",
+        # Triage (delay patched to 0) already queued it for verification.
+        "status": "awaiting_verify",
     }
 
     conn = await asyncpg.connect(TEST_DSN, statement_cache_size=0)

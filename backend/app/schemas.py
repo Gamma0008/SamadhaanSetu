@@ -63,3 +63,9 @@ class EscrowReq(BaseModel):
     # Decimal, not float: exact money math into the numeric column.
     amount: Decimal = Field(gt=0)
     milestones: list[EscrowMilestone] = Field(min_length=1)
+
+
+class VerifyReq(BaseModel):
+    challenge_id: UUID
+    verifier_id: str = Field(min_length=3, max_length=128)
+    verifier_type: str = Field(pattern="^(prof|student|ngo|citizen)$")

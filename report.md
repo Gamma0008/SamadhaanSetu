@@ -81,3 +81,17 @@
 - Verification: `pytest` 41 passed (35+6); `psql sicp_test`: milestones json stored, sum((m->>'pct')::numeric)=100.0, amount numeric 300000; live curl on sicp: claim active -> escrow 201 (released:false) -> GET pcts [30,40,30] -> status funded + audit claimed/escrow_locked; server stopped, sicp truncated to 0
 - Curl: curl -X POST localhost:8000/api/v1/escrow -d '{"challenge_id":"<claimed-id>","funder_id":"ngo-tata-trust-01","amount":300000,"milestones":[{"n":1,"pct":30,"title":"Start"},{"n":2,"pct":40,"title":"Proof"},{"n":3,"pct":30,"title":"Confirm"}]}'
 - Next: Prompt 8 will build milestone proof verification + release flows
+
+## Step 8: Verification quorum (2 distinct verifiers) - Date: 2026-09-04
+
+- Files Created: backend/app/verifications.py, backend/tests/test_verifications.py; edited backend/app/schemas.py (VerifyReq), backend/app/main.py (fake_triage now awaiting_verify-only + router wiring), backend/tests/test_challenges.py + test_r2.py (triage expectations), openapi.yaml (/verifications POST + GET, VerifyReq schema)
+- Endpoint: POST /api/v1/verifications -> 201 {challenge_id, verifiers, status}; GET /api/v1/verifications/{challenge_id} -> ordered verifier list
+- Flow: challenge exists else 404 -> status must be awaiting_verify else 409 -> INSERT verifications ON CONFLICT DO NOTHING (None -> 409 duplicate) -> audit verified -> COUNT(*) >= 2: challenges -> verified + verifications=count, audit quorum_reached, Redis PUBLISH marketplace:new_verified (failure-tolerant)
+- Quorum diagram: citizen POST /challenges (processing) -> triage bg (awaiting_verify) -> prof confirms (verifiers=1, stays) -> student confirms (verifiers=2, verified + feed publish) -> marketplace shows it -> claim -> escrow -> funded
+- Triage change: fake_triage no longer does verifications+1; it flips processing->awaiting_verify (guarded, idempotent) + triaged audit row, keeps 2s sleep for demo
+- Secure: verifier_id min 3 chars, verifier_type in prof|student|ngo|citizen (422), PK(challenge_id, verifier_id) enforces distinctness, all SQL parameterized $1..
+- Versions: no new deps; ST_DWithin nearby-citizen check deferred (OSM district already stored)
+- Tests: 5 (once stays awaiting, twice flips + publish asserted via AsyncMock + quorum_reached audit, dup 409, wrong-status 409 + unknown 404, GET returns both verifiers)
+- Verification: `pytest` 46 passed (41+5); live curl on sicp: intake -> awaiting_verify (verifications 0) -> prof 201 awaiting -> student 201 verified -> marketplace verified item (verifications 2) -> dup 409 -> GET [prof, student] -> audit created/triaged/verified/verified/quorum_reached; server stopped, sicp truncated to 0
+- Curl: curl -X POST localhost:8000/api/v1/verifications -d '{"challenge_id":"<id>","verifier_id":"prof-bit-mesra-01","verifier_type":"prof"}' (repeat with student -> verified)
+- Next: Prompt 9 will build milestone proof verification + release flows

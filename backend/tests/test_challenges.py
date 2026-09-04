@@ -29,12 +29,14 @@ def test_post_202(http, _clean, httpx_mock):
     sent = httpx_mock.get_request()
     assert sent.headers["user-agent"] == "TriSetu/1.0 (contact@trisetu.in)"
     assert "/reverse" in str(sent.url)
-    # Triage fake ran (delay patched to 0) and bumped verifications.
+    # Triage fake ran (delay patched to 0): queued for verification.
+    # Confirmations now come from POST /api/v1/verifications, not triage.
     row = _fetchrow_sync(
-        "SELECT verifications FROM challenges WHERE id = $1::uuid",
+        "SELECT status, verifications FROM challenges WHERE id = $1::uuid",
         body["challenge_id"],
     )
-    assert row["verifications"] == 1
+    assert row["status"] == "awaiting_verify"
+    assert row["verifications"] == 0
 
 
 @pytest.mark.asyncio
