@@ -69,3 +69,15 @@
 - Tests: 8 (feed only-verified, district filter, category/budget filters incl escrow_total, 422 validation, claim 72h delta asserted 71-73h, dup 409 + feed exclusion, non-verified 409/404, release helper round-trip)
 - Verification: `pytest` 35 passed (27+8); live curl on sicp_test: feed returned verified item w/ distance 14858m, claim active expires exactly +72h, dup 409; server stopped (demo rows remain in sicp_test by append-only design)
 - Next: Prompt 7 will build escrow funding + verification quorum flows
+
+## Step 7: Escrow milestone lock - Date: 2026-09-04
+
+- Files Created: backend/app/escrow.py, backend/tests/test_escrow.py; edited backend/app/schemas.py (EscrowMilestone, EscrowReq), backend/app/main.py (router wiring), openapi.yaml (/escrow POST + /escrow/{id} GET, EscrowReq schema)
+- Endpoint: POST /api/v1/escrow -> 201 {escrow_id, challenge_id, funder_id, amount, milestones, released:false, locked_at}; GET /api/v1/escrow/{challenge_id} -> locked row with milestones json
+- Flow: challenge exists else 404 -> escrow already locked else 409 -> active claim + status='claimed' else 404 -> claimer==funder_id else 403 -> sum(pct)==100 else 422 -> INSERT escrow (amount as $3::numeric from Decimal str, milestones $4::jsonb) -> challenges claimed->funded -> audit escrow_locked (amount + milestones payload) -> Redis PUBLISH marketplace:escrow_locked (failure-tolerant)
+- Secure: amount Decimal gt=0 (never float in SQL), milestones n>=1/pct (0,100]/title required, all SQL parameterized $1.., Pydantic EscrowReq (bad UUID -> 422 on POST, 400 on GET)
+- Versions: no new deps (stdlib Decimal/UUID only); uses existing escrow table (id uuid, challenge_id FK, funder_id text, amount numeric, milestones jsonb, released bool)
+- Tests: 6 (201 + funded + escrow_locked audit, sum 90 -> 422, unclaimed -> 404, funder mismatch -> 403, dup -> 409, GET milestones + sum 100)
+- Verification: `pytest` 41 passed (35+6); `psql sicp_test`: milestones json stored, sum((m->>'pct')::numeric)=100.0, amount numeric 300000; live curl on sicp: claim active -> escrow 201 (released:false) -> GET pcts [30,40,30] -> status funded + audit claimed/escrow_locked; server stopped, sicp truncated to 0
+- Curl: curl -X POST localhost:8000/api/v1/escrow -d '{"challenge_id":"<claimed-id>","funder_id":"ngo-tata-trust-01","amount":300000,"milestones":[{"n":1,"pct":30,"title":"Start"},{"n":2,"pct":40,"title":"Proof"},{"n":3,"pct":30,"title":"Confirm"}]}'
+- Next: Prompt 8 will build milestone proof verification + release flows

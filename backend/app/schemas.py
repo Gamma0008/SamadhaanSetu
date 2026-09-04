@@ -1,5 +1,8 @@
 """Pydantic v2 schemas for the challenge intake API."""
 
+from decimal import Decimal
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 
@@ -44,3 +47,19 @@ class MarketplaceItem(BaseModel):
     escrow_total: float
     lat: float
     lon: float
+
+
+class EscrowMilestone(BaseModel):
+    n: int = Field(ge=1)
+    pct: float = Field(gt=0, le=100)
+    title: str = Field(min_length=1, max_length=200)
+    proof_key: str | None = Field(default=None, max_length=512)
+    verified: bool = False
+
+
+class EscrowReq(BaseModel):
+    challenge_id: UUID
+    funder_id: str = Field(min_length=1, max_length=128)
+    # Decimal, not float: exact money math into the numeric column.
+    amount: Decimal = Field(gt=0)
+    milestones: list[EscrowMilestone] = Field(min_length=1)

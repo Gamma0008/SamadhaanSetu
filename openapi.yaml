@@ -93,6 +93,35 @@ components:
         upload_url:
           type: string
           example: https://ACCOUNT.r2.cloudflarestorage.com/trisetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
+    EscrowReq:
+      type: object
+      required: [challenge_id, funder_id, amount, milestones]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        funder_id:
+          type: string
+          example: ngo-tata-trust-01
+        amount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 300000
+          description: Locked as numeric, never float.
+        milestones:
+          type: array
+          minItems: 1
+          example: [{n: 1, pct: 30, title: Start}, {n: 2, pct: 40, title: Proof}, {n: 3, pct: 30, title: Confirm}]
+          items:
+            type: object
+            required: [n, pct, title]
+            properties:
+              n: {type: integer, minimum: 1}
+              pct: {type: number, exclusiveMinimum: 0, maximum: 100}
+              title: {type: string}
+              proof_key: {type: string, nullable: true}
+              verified: {type: boolean, default: false}
   /api/v1/challenges/{challenge_id}/uploaded:
     post:
       summary: Confirm the R2 PUT landed (MVP webhook stand-in)
@@ -181,3 +210,38 @@ components:
           description: Challenge not found
         '409':
           description: Already claimed or not verified
+  /api/v1/escrow:
+    post:
+      summary: Lock CSR/NGO funds in milestones (claimed -> funded)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscrowReq'
+      responses:
+        '201':
+          description: Escrow locked + escrow_locked audit row
+        '404':
+          description: Challenge not found or not claimed
+        '403':
+          description: Funder is not the claimer
+        '409':
+          description: Escrow already locked
+        '422':
+          description: amount <= 0 or milestone pct does not sum to 100
+  /api/v1/escrow/{challenge_id}:
+    get:
+      summary: Get the locked escrow + milestones for a challenge
+      parameters:
+        - in: path
+          name: challenge_id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Escrow with milestones json
+        '400':
+          description: Invalid challenge_id
+        '404':
+          description: Escrow not found
