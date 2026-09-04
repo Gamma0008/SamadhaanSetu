@@ -95,6 +95,15 @@ export function getMarketplace(params: MarketplaceParams = {}): Promise<Marketpl
   return req(`/api/v1/marketplace${query(params)}`, z.array(MarketplaceItem));
 }
 
+export async function getChallengeById(challengeId: string): Promise<MarketplaceItem> {
+  for (const status of ["verified", "claimed", "funded"] as const) {
+    const items = await getMarketplace({ status, limit: 20 });
+    const found = items.find((i) => i.challenge_id === challengeId);
+    if (found) return found;
+  }
+  throw new Error(`GET /api/v1/marketplace -> 404 challenge ${challengeId} not listed`);
+}
+
 const ClaimRes = z.object({
   challenge_id: z.string(),
   claimer_id: z.string(),
@@ -275,4 +284,19 @@ export type HealthRes = z.infer<typeof HealthRes>;
 
 export function getHealth(): Promise<HealthRes> {
   return req("/healthz", HealthRes);
+}
+
+// --- Audit ----------------------------------------------------------------------
+
+const AuditEntry = z.object({
+  action: z.string(),
+  actor_id: z.string(),
+  actor_type: z.string(),
+  payload: z.record(z.unknown()).nullable(),
+  created_at: z.string(),
+});
+export type AuditEntry = z.infer<typeof AuditEntry>;
+
+export function getAudit(challengeId: string): Promise<AuditEntry[]> {
+  return req(`/api/v1/challenges/${challengeId}/audit`, z.array(AuditEntry));
 }

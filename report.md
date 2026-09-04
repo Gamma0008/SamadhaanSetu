@@ -157,3 +157,13 @@
 - Gotchas: jest-dom needs setupFilesAfterEnv (not ...AfterEach) + CJS require in setup file (ts-jest ignores .js ESM) + `import "@testing-library/jest-dom"` in .tsx for types + tsconfig.jest.json override (Next forces jsx:preserve, tests need react-jsx); page uses Array.from not [...Set] (tsconfig target); dev .env.local removed after check (example only in git)
 - Verification: `npm test` 3 passed; `npm run build` green (/marketplace 14.9 kB static); dev-server HTML grep clean (NO gradients/neon/purple), HTTP 200; backend :8000 still healthy
 - Next: Prompt 14 will build /marketplace/[id] detail + claim/escrow actions
+
+## Step 14: Detail page + map + audit + actions - Date: 2026-09-04
+
+- Files Created: frontend/components/ChallengeMap.tsx, frontend/app/marketplace/[id]/page.tsx, frontend/__tests__/detail.test.tsx, backend/app/audit.py, backend/tests/test_audit.py; edited frontend/lib/api.ts (getChallengeById, getAudit), backend/app/main.py, openapi.yaml
+- Backend (needed: no audit read endpoint existed): GET /api/v1/challenges/{id}/audit -> 200 ordered entries / 400 / 404, parameterized, jsonb-safe; 2 backend tests (64 passed total)
+- Page: 2-col (left 2/3, right 1/3 sticky); title xl semibold + gray-500 meta + gray-100 status badge; map card (Leaflet 1.9.4 OSM tiles, CircleMarker #111827, district popup, click fills confirm lat/lon, attribution); details card (en-IN Rs. amount, distance); timeline border-l gray-200 gray-900 dots with actor + date; right rail: claim card (72h hold or closed note), escrow card (amount + milestone rows pending/check + Get-upload-key + Submit-proof), confirm card (map-click lat/lon + Confirm); disabled = gray-100/gray-400; messages = white bordered box
+- Map SSR: next/dynamic ssr:false (leaflet needs window); tests mock the map + next/dynamic stubs
+- Tests: 2 (map stub + 3 milestone rows + audit entry + title; verified-status claim POST args); frontend suite 5 passed
+- Verification: `npm run build` green (/marketplace/[id] 4.02 kB dynamic); dev HTML grep clean (NO gradients/neon/purple); live gumla-demo verified via API then detail shell served 200 with gray-200 borders (data hydrates client-side, covered by jsdom tests); dev .env.local removed after check
+- Next: Prompt 15 will build /challenges submit + /audit explorer pages

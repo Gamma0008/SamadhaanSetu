@@ -11,6 +11,7 @@ import redis.asyncio as redis
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 
+from . import audit as audit_routes
 from . import claims as claims_routes
 from . import confirms as confirms_routes
 from . import escrow as escrow_routes
@@ -34,6 +35,7 @@ app.include_router(verifications_routes.router)
 app.include_router(proofs_routes.router)
 app.include_router(confirms_routes.router)
 app.include_router(ws_routes.router)
+app.include_router(audit_routes.router)
 
 # Fallback when R2 is unreachable/unconfigured (dev without keys, tests
 # that do not mock). Production intake returns real presigned URLs.
