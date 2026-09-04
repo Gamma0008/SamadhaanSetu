@@ -57,3 +57,27 @@ def test_get_audit_unknown_and_bad_id(http, _clean):
     assert r.status_code == 404
     r = http.get("/api/v1/challenges/not-a-uuid/audit")
     assert r.status_code == 400
+
+
+def test_list_audit_newest_first(http, _clean):
+    cid = _seed_sync()
+    r = http.get("/api/v1/audit")
+    assert r.status_code == 200
+    rows = r.json()
+    assert len(rows) == 2
+    assert rows[0]["challenge_id"] == cid
+    assert rows[0]["created_at"] >= rows[1]["created_at"]
+    assert {x["action"] for x in rows} == {"created", "quorum_reached"}
+    assert rows[0]["actor_id"] in ("citizen-anon", "quorum")
+
+
+def test_list_audit_limit(http, _clean):
+    _seed_sync()
+    r = http.get("/api/v1/audit?limit=1")
+    assert r.status_code == 200
+    assert len(r.json()) == 1
+
+
+def test_list_audit_bad_limit_422(http, _clean):
+    assert http.get("/api/v1/audit?limit=0").status_code == 422
+    assert http.get("/api/v1/audit?limit=201").status_code == 422

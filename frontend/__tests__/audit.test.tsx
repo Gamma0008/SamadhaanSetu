@@ -1,0 +1,63 @@
+import "@testing-library/jest-dom";
+import { render, screen } from "@testing-library/react";
+import AuditPage from "@/app/audit/page";
+import * as api from "@/lib/api";
+
+jest.mock("@/lib/api", () => ({
+  getAuditTrail: jest.fn(),
+}));
+
+const mockedGetAuditTrail = api.getAuditTrail as jest.Mock;
+
+const ENTRIES = [
+  {
+    challenge_id: "11111111-1111-1111-1111-111111111111",
+    action: "quorum_reached",
+    actor_id: "quorum",
+    actor_type: "system",
+    payload: { verifiers: 2 },
+    created_at: "2026-09-04T10:00:00+00:00",
+  },
+  {
+    challenge_id: "11111111-1111-1111-1111-111111111111",
+    action: "created",
+    actor_id: "citizen-anon",
+    actor_type: "citizen",
+    payload: { district: "Gumla" },
+    created_at: "2026-09-04T09:00:00+00:00",
+  },
+];
+
+describe("audit page", () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("fetches the trail and renders rows newest first", async () => {
+    mockedGetAuditTrail.mockResolvedValue(ENTRIES);
+    render(<AuditPage />);
+    const rows = await screen.findAllByTestId("audit-row");
+    expect(rows).toHaveLength(2);
+    expect(mockedGetAuditTrail).toHaveBeenCalledWith(50);
+    expect(rows[0]).toHaveTextContent("quorum_reached");
+    expect(rows[0]).toHaveTextContent("quorum · 11111111");
+  });
+
+  it("rows link to the challenge detail page", async () => {
+    mockedGetAuditTrail.mockResolvedValue(ENTRIES);
+    render(<AuditPage />);
+    const rows = await screen.findAllByTestId("audit-row");
+    expect(rows[0].getAttribute("href")).toBe(
+      "/marketplace/11111111-1111-1111-1111-111111111111",
+    );
+  });
+
+  it("shows the append-only note", async () => {
+    mockedGetAuditTrail.mockResolvedValue([]);
+    render(<AuditPage />);
+    expect(
+      await screen.findByText("Append-only ledger - No edits, no deletes"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No audit entries yet")).toBeInTheDocument();
+  });
+});

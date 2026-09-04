@@ -4,7 +4,7 @@ import json
 from uuid import UUID
 
 import asyncpg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .db import db_pool
 
@@ -15,6 +15,30 @@ def _payload(raw):
     if raw is None:
         return None
     return json.loads(raw) if isinstance(raw, str) else dict(raw)
+
+
+@router.get("/audit", status_code=200)
+async def list_audit(
+    limit: int = Query(default=50, ge=1, le=200),
+    pool: asyncpg.Pool = Depends(db_pool),
+):
+    """Global ledger feed: newest audit rows first (append-only, public)."""
+    rows = await pool.fetch(
+        "SELECT challenge_id, action, actor_id, actor_type, payload, created_at"
+        " FROM audit_log ORDER BY created_at DESC LIMIT $1",
+        limit,
+    )
+    return [
+        {
+            "challenge_id": str(r["challenge_id"]),
+            "action": r["action"],
+            "actor_id": r["actor_id"],
+            "actor_type": r["actor_type"],
+            "payload": _payload(r["payload"]),
+            "created_at": r["created_at"].isoformat(),
+        }
+        for r in rows
+    ]
 
 
 @router.get("/challenges/{challenge_id}/audit", status_code=200)

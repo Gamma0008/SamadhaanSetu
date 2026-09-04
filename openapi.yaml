@@ -287,6 +287,18 @@ components:
       responses:
         '200':
           description: '{ok: true, event: {type: test}}'
+  /api/v1/audit:
+    get:
+      summary: Global audit ledger feed, newest first (append-only)
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+      responses:
+        '200':
+          description: Audit rows ordered by created_at DESC
+        '422':
+          description: Bad limit
   /api/v1/challenges/{challenge_id}/audit:
     get:
       summary: Public audit trail for one challenge (ordered, append-only)

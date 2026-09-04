@@ -326,3 +326,12 @@ export type AuditEntry = z.infer<typeof AuditEntry>;
 export function getAudit(challengeId: string): Promise<AuditEntry[]> {
   return req(`/api/v1/challenges/${challengeId}/audit`, z.array(AuditEntry));
 }
+
+const LedgerEntry = AuditEntry.extend({
+  challenge_id: z.string(),
+});
+export type LedgerEntry = z.infer<typeof LedgerEntry>;
+
+export function getAuditTrail(limit = 50): Promise<LedgerEntry[]> {
+  return req(`/api/v1/audit${query({ limit })}`, z.array(LedgerEntry));
+}
