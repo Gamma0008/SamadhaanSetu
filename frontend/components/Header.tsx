@@ -24,6 +24,9 @@ export default function Header() {
           <Link href={`/${locale}/audit`} className="hover:text-gray-900">
             {t("audit")}
           </Link>
+          <Link href={`/${locale}/stats`} className="hover:text-gray-900">
+            {t("stats")}
+          </Link>
           <LanguageSwitcher />
         </nav>
       </div>

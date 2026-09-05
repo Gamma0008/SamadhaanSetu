@@ -48,8 +48,9 @@ async def ws_test():
 async def feed(websocket: WebSocket):
     """Push feed events until the client disconnects.
 
-    Optional ?channel=collab:<id> (repeatable) subscribes to per-challenge
-    collab/board channels too; names are charset-validated, max 64 chars.
+    Optional ?channel= (repeatable) subscribes to per-challenge
+    collab:/challenge: channels and to audit:global (every committed
+    write publishes there); names are charset-validated, max 64 chars.
     """
     await websocket.accept()
     extra = []
@@ -57,7 +58,11 @@ async def feed(websocket: WebSocket):
         if (
             len(name) <= 64
             and all(c.isalnum() or c in ":_-" for c in name)
-            and (name.startswith("collab:") or name.startswith("challenge:"))
+            and (
+                name.startswith("collab:")
+                or name.startswith("challenge:")
+                or name.startswith("audit:")
+            )
         ):
             extra.append(name)
     queues = [(ch, ws_register(channel=ch)) for ch in [*WS_CHANNELS, *extra]]

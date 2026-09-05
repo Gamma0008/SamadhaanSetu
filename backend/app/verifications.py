@@ -99,6 +99,8 @@ async def add_verification(
         }
         try:
             await redis_client.publish_marketplace(event)
+            await redis_client.publish_event(f"challenge:{cid}", event)
+            await redis_client.publish_event(redis_client.AUDIT_CHANNEL, event)
             await shovel.maybe_forward("marketplace:new_verified", event)
         except Exception as e:
             log.warning("quorum publish failed: %s", type(e).__name__)

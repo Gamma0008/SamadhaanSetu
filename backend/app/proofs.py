@@ -150,6 +150,8 @@ async def submit_proof(
     }
     try:
         await redis_client.publish_event(PROOF_CHANNEL, event)
+        await redis_client.publish_event(f"challenge:{cid}", event)
+        await redis_client.publish_event(redis_client.AUDIT_CHANNEL, event)
         await shovel.maybe_forward(PROOF_CHANNEL, event)
     except Exception as e:
         log.warning("proof publish failed: %s", type(e).__name__)

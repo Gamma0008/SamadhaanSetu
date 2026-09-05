@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import AuditPage from "@/app/[locale]/audit/page";
 import * as api from "@/lib/api";
 
@@ -48,8 +48,24 @@ const ENTRIES = [
 ];
 
 describe("audit page", () => {
+  let wsInstances: {
+    onmessage: ((ev: { data: string }) => void) | null;
+    close: jest.Mock;
+  }[];
+
+  beforeEach(() => {
+    wsInstances = [];
+    global.WebSocket = jest.fn().mockImplementation(() => {
+      const inst = { onmessage: null, close: jest.fn() };
+      wsInstances.push(inst);
+      return inst;
+    }) as unknown as typeof WebSocket;
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (global as any).WebSocket;
   });
 
   it("fetches the trail and renders rows newest first", async () => {
@@ -78,5 +94,21 @@ describe("audit page", () => {
       await screen.findByText("Append-only ledger - No edits, no deletes"),
     ).toBeInTheDocument();
     expect(screen.getByText("No audit entries yet")).toBeInTheDocument();
+  });
+
+  it("refetches the trail on audit:global frames without reload", async () => {
+    mockedGetAuditTrail.mockResolvedValue(ENTRIES);
+    render(<AuditPage />);
+    await screen.findAllByTestId("audit-row");
+    expect(mockedGetAuditTrail).toHaveBeenCalledTimes(1);
+    wsInstances[0].onmessage?.({
+      data: JSON.stringify({
+        channel: "audit:global",
+        event: { type: "task_moved" },
+      }),
+    });
+    await waitFor(() => {
+      expect(mockedGetAuditTrail).toHaveBeenCalledTimes(2);
+    });
   });
 });

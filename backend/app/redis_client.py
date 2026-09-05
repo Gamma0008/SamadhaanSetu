@@ -11,6 +11,7 @@ import os
 import redis.asyncio as redis
 
 MARKETPLACE_CHANNEL = "marketplace:new_verified"
+AUDIT_CHANNEL = "audit:global"
 OSM_RATE_KEY = "osm_rate"
 
 pool = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)

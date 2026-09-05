@@ -1,5 +1,8 @@
 "use client";
 
+// Fully client-side (token from localStorage, dnd-kit drag): never prerender.
+export const dynamic = "force-dynamic";
+
 import { DndContext, useDraggable, useDroppable, type DragEndEvent } from "@dnd-kit/core";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,8 +11,10 @@ import {
   API,
   createBoardTask,
   getBoard,
+  getUsers,
   moveBoardTask,
   type BoardTask,
+  type CollabUser,
 } from "@/lib/api";
 
 const COLUMNS = [
@@ -90,6 +95,7 @@ export default function BoardPage({ params }: { params: { id: string } }) {
   const locale = useLocale();
   const [session, setSession] = useState<Session | null>(null);
   const [tasks, setTasks] = useState<BoardTask[]>([]);
+  const [users, setUsers] = useState<CollabUser[]>([]);
   const [role, setRole] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +112,11 @@ export default function BoardPage({ params }: { params: { id: string } }) {
         const board = await getBoard(params.id, s.token);
         setTasks(board.tasks);
         setRole(board.role);
+        try {
+          setUsers(await getUsers(s.token));
+        } catch {
+          setUsers([]);
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : tc("forbidden"));
       } finally {
@@ -239,13 +250,19 @@ export default function BoardPage({ params }: { params: { id: string } }) {
             onChange={(e) => setTitle(e.target.value)}
           />
           <div className="flex gap-2">
-            <input
+            <select
               aria-label={tc("assignee")}
-              className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm bg-white"
-              placeholder={tc("assignee")}
+              className="w-full border border-gray-200 rounded-md px-3 py-2 text-sm bg-white text-gray-700"
               value={assignee}
               onChange={(e) => setAssignee(e.target.value)}
-            />
+            >
+              <option value="">{tc("assignee")}</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.id} ({u.role})
+                </option>
+              ))}
+            </select>
             <select
               aria-label="Milestone"
               className="border border-gray-200 rounded-md px-2 py-2 text-sm bg-white text-gray-700"

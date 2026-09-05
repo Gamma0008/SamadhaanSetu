@@ -19,6 +19,23 @@ from .db import db_pool
 router = APIRouter(prefix="/api/v1", tags=["collab"])
 
 
+@router.get("/users", status_code=200)
+async def list_users(
+    user: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(db_pool),
+):
+    """Assignee picker source: verified users only, ordered by id."""
+    if not user.get("verified"):
+        raise HTTPException(status_code=403, detail="unverified user")
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, role, district FROM users WHERE verified = true ORDER BY id"
+        )
+    return [
+        {"id": r["id"], "role": r["role"], "district": r["district"]} for r in rows
+    ]
+
+
 class TaskCreateReq(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     assignee: str | None = Field(default=None, max_length=128)
@@ -154,7 +171,15 @@ async def create_task(
     try:
         await redis_client.publish_event(
             f"collab:{cid}",
-            {"type": "task_created", "task_id": str(row["id"])},
+            {
+                "type": "task_created",
+                "challenge_id": cid,
+                "task_id": str(row["id"]),
+            },
+        )
+        await redis_client.publish_event(
+            redis_client.AUDIT_CHANNEL,
+            {"type": "task_created", "challenge_id": cid},
         )
     except Exception:
         pass  # WS is best-effort; the row is committed
@@ -205,10 +230,19 @@ async def move_task(
     try:
         await redis_client.publish_event(
             f"collab:{cid}",
-            {"type": "task_moved", "task_id": tid, "status": req.status},
+            {
+                "type": "task_moved",
+                "challenge_id": str(cid),
+                "task_id": tid,
+                "status": req.status,
+            },
         )
         await redis_client.publish_event(
             f"challenge:{cid}", {"type": "milestone_progress"}
+        )
+        await redis_client.publish_event(
+            redis_client.AUDIT_CHANNEL,
+            {"type": "task_moved", "challenge_id": str(cid)},
         )
     except Exception:
         pass  # WS is best-effort; the move is committed

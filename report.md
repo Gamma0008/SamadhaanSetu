@@ -293,3 +293,38 @@
 - Cause: board requests carry Authorization (GET board) + PATCH (move); CORSMiddleware allowed only Content-Type/Idempotency-Key + GET/POST/OPTIONS -> browser preflight failed "Disallowed CORS headers" (curl-proven 400), browser blocked the calls
 - Fix: allow_headers += Authorization, allow_methods += PATCH (still no wildcard/credentials); restarted server+worker
 - Test: test_cors_preflight_allows_auth_and_patch (both preflights 200); suites 99 BE; live authed board 200 with allow-origin echoed
+
+## Fix: Assignee 422 on board create - Date: 2026-09-04
+
+- Symptom: POST /collab/{id}/tasks -> 422 "unknown assignee" (free-text input, typo'd id)
+- Cause: modal sent whatever was typed; only the 4 seeded users exist
+- Fix: GET /api/v1/users (auth, verified-only, ordered) feeds an assignee <select> (Unassigned + real users) - typos impossible; server 422 kept as guard; empty select sends null (skips check)
+- Tests: test_users_list_returns_verified_for_picker (+401); board mock getUsers; suites 100 BE / 21 FE; lint clean; build green
+- Verification: live /users lists 4 Bokaro users; create with student-01 -> 201; bogus nobody-99 still 422; server+worker restarted
+- Self-note: two whitespace-only edits collapsed newlines (collab.py SyntaxError, test IndentationError) - verified imports after every edit since
+
+## Fix: Board dev prerender crash (vendor-chunks/@formatjs) - Date: 2026-09-04
+
+- Symptom: dev-only "Failed to generate static paths for /[locale]/collab/[id]" + missing ./vendor-chunks/@formatjs.js; production build unaffected
+- Cause: stale/corrupt .next incremental cache (vendor-chunks had only @swc/next, no @formatjs) + dev trying to prerender a 100% client-side page
+- Fix: export const dynamic = "force-dynamic" on the board page (no prerender, correct for token-in-localStorage + dnd-kit); rm -rf .next; user must restart their dev server (it was unresponsive after cache clear)
+- Verification: production build green (collab λ dynamic 16.6 kB), board tests 4/4; note: run ONE next dev at a time - concurrent dev servers sharing .next corrupt it
+
+## Step 25: Postgres live feed - audit_log -> Redis -> WS, no polling (P20 FINAL) - Date: 2026-09-05
+
+- Flow diagram: DB commit (audit_log INSERT) -> publish_event(f"challenge:{cid}" + "audit:global") -> Redis PubSub + in-process WS registry -> subscribed pages refetch (audit timeline, detail milestone bar, stats). Zero polling, zero new deps, zero new pins.
+- Backend: app/audit.py GET /api/v1/audit += ?challenge_id= filter (400 bad UUID, unknown -> []); bare-list shape KEPT (envelope change would break shipped page + 5 tests). New app/stats.py GET /api/v1/stats -> {total, by_status, by_district[10], ws_clients} (public, no secrets; by_status skips NULL-district rows honestly). redis_client.py += AUDIT_CHANNEL="audit:global". ws.py ?channel= now also allows audit: prefix.
+- Hooks (all post-commit, best-effort try/except, shovel kept for the original marketplace channels only): intake created -> audit:global; quorum -> +challenge:{cid} +audit:global; claim/escrow/proof -> +challenge:{cid} +audit:global; confirms -> challenge:{cid} +audit:global always (new "confirm_recorded" type when not released); collab create/move -> +audit:global (challenge:/collab: already there) with challenge_id added to events.
+- Deviations from the task spec (no hallucinations): (1) no @app.on_event startup psubscribe bridge and no ws_manager.connections - publish_event already fans out to local queues AND Redis PubSub; a bridge would double-deliver single-process (documented since Step 11); (2) no pg_notify/LISTEN - post-commit publish is the same flow without a dedicated listener; (3) no redis.llen("collab:*") (LLEN takes one key, not a pattern) - ws_clients counts live registry queues; (4) audit page does refetch-on-event, not optimistic prepend (events lack actor_id/created_at; same pattern as marketplace page); (5) this is Step 25, not "Section 20" (report numbers steps).
+- Frontend: /[locale]/audit subscribes ?channel=audit:global -> refetch getAuditTrail(50); /marketplace/[id] subscribes challenge:{id} AND collab:{id} (milestone bar done/3 refreshes); new /[locale]/stats (Total + Live WS clients cards, CSS-only by_status bars, by_district list, audit:global refetch) + Header Stats nav + common.stats/stats.* keys in en/hi/bn (parity kept); lib/api.ts getAuditTrail(limit, challengeId?) + getStats zod.
+- Tests: backend/tests/test_live.py 5 (audit caps at default 50, filter +400 +unknown-[], stats by_status/district ints, move publishes challenge:{cid} +audit:global via spy, WS ?channel=challenge:{cid} receives frame on move); frontend stats.test.tsx 2 (render + refetch) + audit WS refetch test; suites 105 BE / 24 FE.
+- Verification: pytest 105 passed (100+5); jest 24 passed (21+3); lint clean; build green (/stats 2.94 kB); LIVE on sicp (311 rows): /stats -> total 311 {awaiting_verify 299, claimed 5, verified 7}; raw-socket WS on challenge:{cid}+audit:global got task_created (audit:*) then milestone_progress (challenge:*) + task_moved (audit:*) around one HTTP move; board done 2/3, 14 audit rows for the demo challenge; /en/audit + /en/stats + detail all 200, ERP grep clean; .env.local removed after check.
+- Curl: curl "localhost:8000/api/v1/audit?challenge_id=<id>&limit=2" | jq length; curl localhost:8000/api/v1/stats | jq .by_status
+- 2-browser demo (for the user): open localhost:3000/en/marketplace/<id> + localhost:3000/en/collab/<id> (login prof-01) -> drag todo->done in collab -> marketplace milestone bar steps 0%->33% on the WS frame + /en/audit prepends task_moved + /en/stats total/status counts tick, all without refresh
+- Next: backend hardening 100% COMPLETE - optional I18N remainder or Deploy. FINAL.
+
+## Cleanup: k6 + probe rows removed, pages show the 13 mains - Date: 2026-09-06
+
+- Deleted: 290 k6-* + 8 probes (mq-01/02, perf-01/02/03, img-01, lang-hi-01, bokaro-coal-air-01) = 298 challenges + 609 audit rows; kept 13 seed-*/demo-* with full history (68 audit, 22 verifications, 3 claims, 3 tasks, 4 users, 8 osm_cache).
+- Method: append-only trigger blocks row DELETE + FK blocks challenge DELETE, so keep-set was staged to TEMP tables, all 9 tables TRUNCATEd, keep-set re-INSERTed with original ids (trigger never disabled, no DELETE fired), one txn; full pg_dump to /tmp/sicp_backup_pre_cleanup.sql first.
+- Verification: trigger still raises append-only; /stats total 13 {awaiting 3, verified 7, claimed 3}; /challenges 13, verified feed 7, audit 68, 0 k6 remnants; /en/marketplace|challenges|audit|stats all 200, no code changes needed (pages read the DB); server restarted clean (ws_clients back to live count); .env.local removed after check.

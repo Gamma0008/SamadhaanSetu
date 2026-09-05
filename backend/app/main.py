@@ -21,8 +21,10 @@ from . import confirms as confirms_routes
 from . import escrow as escrow_routes
 from . import marketplace as marketplace_routes
 from . import media as media_routes
+from . import redis_client
 from .mq import publish as mq_publish
 from . import proofs as proofs_routes
+from . import stats as stats_routes
 from . import verifications as verifications_routes
 from . import ws as ws_routes
 from .db import close_pool, db_pool, get_pool
@@ -59,6 +61,7 @@ app.include_router(proofs_routes.router)
 app.include_router(confirms_routes.router)
 app.include_router(ws_routes.router)
 app.include_router(audit_routes.router)
+app.include_router(stats_routes.router)
 
 # Fallback when R2 is unreachable/unconfigured (dev without keys, tests
 # that do not mock). Production intake returns real presigned URLs.
@@ -245,6 +248,17 @@ async def create_challenge(
             "created",
             json.dumps({}),
         )
+        new_id = str(row["id"])
+
+    # 3b. Live feed: the audit timeline + stats pages refresh on this frame
+    # (best-effort; the 202 is already decided above).
+    try:
+        await redis_client.publish_event(
+            redis_client.AUDIT_CHANNEL,
+            {"type": "created", "challenge_id": new_id},
+        )
+    except Exception as e:
+        log.warning("intake publish failed: %s", type(e).__name__)
 
     # 4. Offload: OSM resolve + district update + MQ publish run after the
     # 202 is sent, so cold Nominatim and the broker never block intake.

@@ -110,7 +110,7 @@ export default function DetailPage({ params }: { params: { id: string } }) {
     try {
       const base = API ?? "http://localhost:8000";
       ws = new WebSocket(
-        `${base.replace(/^http/, "ws")}/ws?channel=challenge:${id}`,
+        `${base.replace(/^http/, "ws")}/ws?channel=challenge:${id}&channel=collab:${id}`,
       );
     } catch {
       return;

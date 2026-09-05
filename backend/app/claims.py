@@ -98,6 +98,8 @@ async def claim_challenge(
     }
     try:
         await redis_client.publish_event(CLAIMED_CHANNEL, event)
+        await redis_client.publish_event(f"challenge:{cid}", event)
+        await redis_client.publish_event(redis_client.AUDIT_CHANNEL, event)
         await shovel.maybe_forward(CLAIMED_CHANNEL, event)
     except Exception as e:
         log.warning("claim publish failed: %s", type(e).__name__)

@@ -40,107 +40,28 @@ paths:
           description: Validation error (title/lat/lon/category)
         '502':
           description: OSM Nominatim upstream failure
-components:
-  schemas:
-    CreateReq:
-      type: object
-      required: [client_request_id, title, lat, lon]
-      properties:
-        client_request_id:
-          type: string
-          minLength: 1
-          maxLength: 128
-        title:
-          type: string
-          minLength: 10
-          maxLength: 200
-        description:
-          type: string
-          maxLength: 2000
-        category:
-          type: string
-          enum: [governance, livelihood]
-        lat:
-          type: number
-          minimum: -90
-          maximum: 90
-        lon:
-          type: number
-          minimum: -180
-          maximum: 180
-        actor_id:
-          type: string
-          default: citizen-anon
-        lang:
-          type: string
-          default: en
-          enum: [en, hi, bn]
-          description: Stored on the challenge; feeds resolve titles via ?lang=.
-        content_type:
-          type: string
-          default: image/jpeg
-          enum: [image/jpeg, image/png, image/webp]
-          description: Must match the Content-Type of the R2 PUT.
-    CreateRes:
-      type: object
-      required: [challenge_id, status, upload_url]
-      properties:
-        challenge_id:
-          type: string
-          format: uuid
-        status:
-          type: string
-          example: processing
-        district:
-          type: string
-          nullable: true
-          example: Ranchi
-        upload_url:
-          type: string
-          example: https://ACCOUNT.r2.cloudflarestorage.com/samadhaansetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
-    EscrowReq:
-      type: object
-      required: [challenge_id, funder_id, amount, milestones]
-      properties:
-        challenge_id:
-          type: string
-          format: uuid
-        funder_id:
-          type: string
-          example: ngo-tata-trust-01
-        amount:
-          type: number
-          minimum: 0
-          exclusiveMinimum: true
-          example: 300000
-          description: Locked as numeric, never float.
-        milestones:
-          type: array
-          minItems: 1
-          example: [{n: 1, pct: 30, title: Start}, {n: 2, pct: 40, title: Proof}, {n: 3, pct: 30, title: Confirm}]
-          items:
-            type: object
-            required: [n, pct, title]
-            properties:
-              n: {type: integer, minimum: 1}
-              pct: {type: number, exclusiveMinimum: 0, maximum: 100}
-              title: {type: string}
-              proof_key: {type: string, nullable: true}
-              verified: {type: boolean, default: false}
-    VerifyReq:
-      type: object
-      required: [challenge_id, verifier_id, verifier_type]
-      properties:
-        challenge_id:
-          type: string
-          format: uuid
-        verifier_id:
-          type: string
-          minLength: 3
-          example: prof-bit-mesra-01
-        verifier_type:
-          type: string
-          enum: [prof, student, ngo, citizen]
+    get:
+      summary: All challenges, every status, newest first (feeds /challenges)
+      parameters:
+        - in: query
+          name: status
+          schema: {type: string, enum: [processing, awaiting_verify, verified, claimed, funded, completed]}
+          description: Omit for all statuses.
+        - in: query
+          name: district
+          schema: {type: string}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - in: query
+          name: lang
+          schema: {type: string, enum: [en, hi, bn]}
+          description: Title translation; Accept-Language header is the fallback.
+      responses:
+        '200':
+          description: Challenges ordered by created_at DESC
+        '422':
+          description: Bad status or limit
   /api/v1/verifications:
     post:
       summary: Confirm a challenge (quorum of 2 distinct verifiers -> verified)
@@ -282,7 +203,12 @@ components:
         Connect with a WebSocket client and receive {"channel","event"} frames
         for marketplace:new_verified, marketplace:claimed,
         marketplace:escrow_locked, marketplace:milestone_proof and
-        marketplace:milestone_released. Client text is ignored (heartbeats).
+        marketplace:milestone_released. Repeatable ?channel= subscribes to
+        per-challenge collab:<id> / challenge:<id> frames (task_created,
+        task_moved, milestone_progress) and to audit:global (one frame per
+        committed write: created, quorum_reached, claimed, escrow_locked,
+        milestone_proof, confirm_recorded, milestone_released, task_created,
+        task_moved). Client text is ignored (heartbeats).
       responses:
         '101':
           description: Switching protocols (use ws://, not http://)
@@ -299,11 +225,23 @@ components:
         - in: query
           name: limit
           schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+        - in: query
+          name: challenge_id
+          schema: {type: string, format: uuid}
+          description: Omit for the global feed; unknown id returns [].
       responses:
         '200':
-          description: Audit rows ordered by created_at DESC
+          description: Audit rows ordered by created_at DESC (bare list)
+        '400':
+          description: Invalid challenge_id
         '422':
           description: Bad limit
+  /api/v1/stats:
+    get:
+      summary: Public marketplace stats for the live /stats dashboard
+      responses:
+        '200':
+          description: '{total, by_status, by_district[{district, count}], ws_clients}'
   /api/v1/challenges/{challenge_id}/audit:
     get:
       summary: Public audit trail for one challenge (ordered, append-only)
@@ -319,29 +257,6 @@ components:
           description: Invalid challenge_id
         '404':
           description: Challenge not found
-  /api/v1/challenges:
-    get:
-      summary: All challenges, every status, newest first (feeds /challenges)
-      parameters:
-        - in: query
-          name: status
-          schema: {type: string, enum: [processing, awaiting_verify, verified, claimed, funded, completed]}
-          description: Omit for all statuses.
-        - in: query
-          name: district
-          schema: {type: string}
-        - in: query
-          name: limit
-          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
-        - in: query
-          name: lang
-          schema: {type: string, enum: [en, hi, bn]}
-          description: Title translation; Accept-Language header is the fallback.
-      responses:
-        '200':
-          description: Challenges ordered by created_at DESC
-        '422':
-          description: Bad status or limit
   /api/v1/challenges/{challenge_id}/thumb:
     get:
       summary: Thumb URL for a challenge photo (cover resize, size param)
@@ -379,9 +294,17 @@ components:
           description: '{token, user_id, role}'
         '422':
           description: Bad role
+  /api/v1/users:
+    get:
+      summary: Verified users for the assignee picker (auth required)
+      responses:
+        '200':
+          description: '[{id, role, district}] ordered by id'
+        '401':
+          description: Missing/invalid bearer token
   /api/v1/collab/{challenge_id}/board:
     get:
-      summary: Task board (RBAC: citizen own-only, csr verified-only)
+      summary: "Task board (RBAC: citizen own-only, csr verified-only)"
       parameters:
         - in: path
           name: challenge_id
@@ -567,3 +490,104 @@ components:
           description: Invalid challenge_id
         '404':
           description: Escrow not found
+components:
+  schemas:
+    CreateReq:
+      type: object
+      required: [client_request_id, title, lat, lon]
+      properties:
+        client_request_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        title:
+          type: string
+          minLength: 10
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        category:
+          type: string
+          enum: [governance, livelihood]
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+        actor_id:
+          type: string
+          default: citizen-anon
+        lang:
+          type: string
+          default: en
+          enum: [en, hi, bn]
+          description: Stored on the challenge; feeds resolve titles via ?lang=.
+        content_type:
+          type: string
+          default: image/jpeg
+          enum: [image/jpeg, image/png, image/webp]
+          description: Must match the Content-Type of the R2 PUT.
+    CreateRes:
+      type: object
+      required: [challenge_id, status, upload_url]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          example: processing
+        district:
+          type: string
+          nullable: true
+          example: Ranchi
+        upload_url:
+          type: string
+          example: https://ACCOUNT.r2.cloudflarestorage.com/samadhaansetu-media/challenges/<uuid>.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=3600
+    EscrowReq:
+      type: object
+      required: [challenge_id, funder_id, amount, milestones]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        funder_id:
+          type: string
+          example: ngo-tata-trust-01
+        amount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          example: 300000
+          description: Locked as numeric, never float.
+        milestones:
+          type: array
+          minItems: 1
+          example: [{n: 1, pct: 30, title: Start}, {n: 2, pct: 40, title: Proof}, {n: 3, pct: 30, title: Confirm}]
+          items:
+            type: object
+            required: [n, pct, title]
+            properties:
+              n: {type: integer, minimum: 1}
+              pct: {type: number, exclusiveMinimum: 0, maximum: 100}
+              title: {type: string}
+              proof_key: {type: string, nullable: true}
+              verified: {type: boolean, default: false}
+    VerifyReq:
+      type: object
+      required: [challenge_id, verifier_id, verifier_type]
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        verifier_id:
+          type: string
+          minLength: 3
+          example: prof-bit-mesra-01
+        verifier_type:
+          type: string
+          enum: [prof, student, ngo, citizen]

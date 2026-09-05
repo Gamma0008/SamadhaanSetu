@@ -124,6 +124,8 @@ Full contract: `openapi.yaml`. Base `http://localhost:8000`.
 | POST | `/api/v1/escrow/{id}/confirm` | 201, 2 confirms release | `curl -X POST localhost:8000/api/v1/escrow/<escrow>/confirm -H 'Content-Type: application/json' -d '{"milestone_n":2,"confirmer_id":"citizen-a","lat":23.0401,"lon":84.5401}'` |
 | POST | `/api/v1/challenges/{id}/uploaded` | 200 media webhook stand-in | `curl -X POST localhost:8000/api/v1/challenges/<id>/uploaded -H 'Content-Type: application/json' -d '{"media_key":"challenges/<id>.jpg"}'` |
 | GET | `/api/v1/challenges/{id}/audit` | 200 ordered trail | `curl localhost:8000/api/v1/challenges/<id>/audit` |
+| GET | `/api/v1/audit?challenge_id=&limit<=200` | 200 newest-first, filter optional | `curl "localhost:8000/api/v1/audit?challenge_id=<id>&limit=2"` |
+| GET | `/api/v1/stats` | 200 `{total, by_status, by_district, ws_clients}` | `curl localhost:8000/api/v1/stats` |
 
 Auxiliary endpoints (same base, in `openapi.yaml`): `GET /healthz`, `GET /api/v1/verifications/{id}`, `GET /api/v1/escrow/{challenge_id}`, `POST /api/v1/milestones/{escrow_id}/presign`, `GET /api/v1/escrow/{escrow_id}/confirms`, `GET /ws/test`, and WebSocket `ws://localhost:8000/ws` pushing `{"channel","event"}` frames (`quorum_reached`, `claimed`, `escrow_locked`, `milestone_proof`, `milestone_released`).
 
@@ -133,7 +135,7 @@ Images: mobile compresses to 1280px JPEG q0.75 (`mobile/utils/compress.ts`, expo
 
 Events: intake publishes `challenge.created` to topic exchange `sicp.events` (quorum queues + DLQ, publisher confirms); `python -m app.worker` triages to `awaiting_verify` (manual ack after commit, failures -> DLQ). Broker down -> in-process `fake_triage` fallback, 202 unaffected.
 
-Collab: `POST /api/v1/auth/mock-login` mints HS256 mock JWTs (roles citizen/student/prof/csr); board at `/[locale]/collab/[id]` (3 columns, dnd-kit drag, prof/student create, csr view-only, citizen own-only). Real auth swaps mock-login only. Blocks carry `milestone_n` 1|2|3 + checklist + float `position`; moves publish `collab:{id}` + `challenge:{id}` over `/ws?channel=` for live board + detail progress bar.
+Collab: `POST /api/v1/auth/mock-login` mints HS256 mock JWTs (roles citizen/student/prof/csr); board at `/[locale]/collab/[id]` (3 columns, dnd-kit drag, prof/student create, csr view-only, citizen own-only). Real auth swaps mock-login only. Blocks carry `milestone_n` 1|2|3 + checklist + float `position`; moves publish `collab:{id}` + `challenge:{id}` over `/ws?channel=` for live board + detail progress bar. Every committed write (intake, quorum, claim, escrow, proof, confirm, task create/move) also publishes `audit:global`, which the `/[locale]/audit` timeline and the live `/[locale]/stats` dashboard (`GET /api/v1/stats`) subscribe to - no polling anywhere.
 
 WS event envelopes (typed, fanned out per channel; client text is ignored):
 
@@ -144,6 +146,9 @@ WS event envelopes (typed, fanned out per channel; client text is ignored):
 | `marketplace:escrow_locked` | `escrow_locked` | funds locked, status funded |
 | `marketplace:milestone_proof` | `milestone_proof` | proof inside 500 m |
 | `marketplace:milestone_released` | `milestone_released` | 2nd confirm on a milestone |
+| `challenge:<id>` | `milestone_progress`, `quorum_reached`, `claimed`, `escrow_locked`, `milestone_proof`, `confirm_recorded`, `milestone_released` | any write on that challenge (detail milestone bar + timeline refresh, no polling) |
+| `collab:<id>` | `task_created`, `task_moved` | board task writes (collab page refetch) |
+| `audit:global` | every type above plus `created` | every committed write (`/audit` timeline + `/stats` dashboard refetch, no polling) |
 
 `GET /ws/test` fans a `{type: test}` frame for manual checks. A shovel hook (`backend/app/shovel.py`, `ENABLE_RMQ=false` default) optionally forwards each event to RabbitMQ; Redis stays source of truth.
 

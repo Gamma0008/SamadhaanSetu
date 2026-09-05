@@ -161,20 +161,23 @@ async def confirm_milestone(
                 json.dumps({"milestones": len(milestones)}),
             )
             status = "completed"
-    # 6. Notify on release (failure-tolerant).
-    if released:
-        event = {
-            "type": "milestone_released",
-            "escrow_id": str(escrow["id"]),
-            "challenge_id": cid,
-            "milestone_n": req.milestone_n,
-            "confirms": count,
-        }
-        try:
+    # 6. Notify the live feed (failure-tolerant): every confirm refreshes
+    # the challenge page + audit timeline; releases also fan out globally.
+    event = {
+        "type": "milestone_released" if released else "confirm_recorded",
+        "escrow_id": str(escrow["id"]),
+        "challenge_id": cid,
+        "milestone_n": req.milestone_n,
+        "confirms": count,
+    }
+    try:
+        if released:
             await redis_client.publish_event(RELEASE_CHANNEL, event)
             await shovel.maybe_forward(RELEASE_CHANNEL, event)
-        except Exception as e:
-            log.warning("release publish failed: %s", type(e).__name__)
+        await redis_client.publish_event(f"challenge:{cid}", event)
+        await redis_client.publish_event(redis_client.AUDIT_CHANNEL, event)
+    except Exception as e:
+        log.warning("confirm publish failed: %s", type(e).__name__)
     return {
         "escrow_id": str(escrow["id"]),
         "challenge_id": cid,

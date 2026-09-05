@@ -3,6 +3,7 @@
     "marketplace": "Marketplace",
     "challenges": "Challenges",
     "audit": "Audit",
+    "stats": "Stats",
     "viewDetails": "View details",
     "verified": "Verified",
     "showing": "Showing",
@@ -61,6 +62,16 @@
     "location": "Location",
     "loading": "Loading…",
     "notFound": "Not found"
+  },
+  "stats": {
+    "title": "Stats",
+    "note": "Live counts from Postgres - refreshes on every write, no polling",
+    "total": "Total challenges",
+    "liveClients": "Live WS clients",
+    "byStatus": "By status",
+    "byDistrict": "Top districts",
+    "empty": "No data yet",
+    "unknown": "Unknown"
   },
   "collab": {
     "board": "Board",

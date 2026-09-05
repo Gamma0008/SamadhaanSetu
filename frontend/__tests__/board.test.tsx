@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 jest.mock("@/lib/api", () => ({
   mockLogin: jest.fn(),
   getBoard: jest.fn(),
+  getUsers: jest.fn(),
   createBoardTask: jest.fn(),
   moveBoardTask: jest.fn(),
 }));
@@ -73,6 +74,9 @@ describe("collab board", () => {
       role: "prof",
       tasks: TASKS,
     });
+    (api.getUsers as jest.Mock).mockResolvedValue([
+      { id: "student-01", role: "student", district: "Bokaro" },
+    ]);
   });
 
   afterEach(() => {

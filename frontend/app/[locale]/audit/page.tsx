@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { getAuditTrail, type LedgerEntry } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { API, getAuditTrail, type LedgerEntry } from "@/lib/api";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -24,6 +24,36 @@ export default function AuditPage() {
         setError(e instanceof Error ? e.message : "Failed to load audit log"),
       )
       .finally(() => setLoading(false));
+  }, []);
+
+  const refetchRef = useRef<() => void>(() => {});
+  refetchRef.current = () => {
+    getAuditTrail(50)
+      .then(setEntries)
+      .catch(() => {});
+  };
+
+  // Live: every committed write publishes audit:global -> refetch, no reload.
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    try {
+      const base = API ?? "http://localhost:8000";
+      ws = new WebSocket(
+        `${base.replace(/^http/, "ws")}/ws?channel=audit:global`,
+      );
+    } catch {
+      return;
+    }
+    ws.onmessage = () => {
+      refetchRef.current();
+    };
+    return () => {
+      try {
+        ws?.close();
+      } catch {
+        // Already closed: ignore.
+      }
+    };
   }, []);
 
   return (

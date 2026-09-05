@@ -354,8 +354,27 @@ const LedgerEntry = AuditEntry.extend({
 });
 export type LedgerEntry = z.infer<typeof LedgerEntry>;
 
-export function getAuditTrail(limit = 50): Promise<LedgerEntry[]> {
-  return req(`/api/v1/audit${query({ limit })}`, z.array(LedgerEntry));
+export function getAuditTrail(limit = 50, challengeId?: string): Promise<LedgerEntry[]> {
+  return req(
+    `/api/v1/audit${query({ limit, challenge_id: challengeId })}`,
+    z.array(LedgerEntry),
+  );
+}
+
+// --- Stats (public dashboard, live via audit:global WS) -----------------------
+
+const StatsRes = z.object({
+  total: z.number(),
+  by_status: z.record(z.number()),
+  by_district: z.array(
+    z.object({ district: z.string().nullable(), count: z.number() }),
+  ),
+  ws_clients: z.number(),
+});
+export type StatsRes = z.infer<typeof StatsRes>;
+
+export function getStats(): Promise<StatsRes> {
+  return req("/api/v1/stats", StatsRes);
 }
 
 // --- Collab (RBAC board) --------------------------------------------------------
@@ -397,6 +416,19 @@ export type BoardRes = z.infer<typeof BoardRes>;
 
 function bearer(token: string) {
   return { Authorization: `Bearer ${token}` };
+}
+
+const CollabUser = z.object({
+  id: z.string(),
+  role: z.string(),
+  district: z.string().nullable(),
+});
+export type CollabUser = z.infer<typeof CollabUser>;
+
+export function getUsers(token: string): Promise<CollabUser[]> {
+  return req("/api/v1/users", z.array(CollabUser), {
+    headers: bearer(token),
+  });
 }
 
 export function getBoard(challengeId: string, token: string): Promise<BoardRes> {

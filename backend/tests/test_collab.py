@@ -150,3 +150,14 @@ def test_move_broadcasts_redis_pub(http, _clean, monkeypatch):
     moved = [e for c, e in calls if c == f"collab:{cid}"][0]
     assert moved["type"] == "task_moved"
     assert moved["status"] == "doing"
+
+
+def test_users_list_returns_verified_for_picker(http, _clean):
+    _login(http, "student-01", "student")
+    token = _login(http, "prof-01", "prof")
+    r = http.get("/api/v1/users", headers=_auth(token))
+    assert r.status_code == 200
+    ids = [u["id"] for u in r.json()]
+    assert "prof-01" in ids
+    assert "student-01" in ids
+    assert http.get("/api/v1/users").status_code == 401
