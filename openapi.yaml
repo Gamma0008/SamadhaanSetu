@@ -3,6 +3,7 @@ info:
   title: SamadhaanSetu
   version: 0.1.0
   description: Citizen -> University -> NGO/CSR marketplace (no Docker, localhost).
+  x-android: true
 servers:
   - url: http://localhost:8000
 paths:

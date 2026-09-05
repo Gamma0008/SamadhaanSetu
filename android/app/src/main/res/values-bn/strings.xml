@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys mirror frontend/messages/bn.json (district/report/submit inferred from allDistricts/submitProof). -->
+<resources>
+    <string name="marketplace">মার্কেটপ্লেস</string>
+    <string name="verified">যাচাইকৃত</string>
+    <string name="district">জেলা</string>
+    <string name="viewDetails">বিস্তারিত দেখুন</string>
+    <string name="report">রিপোর্ট</string>
+    <string name="submit">জমা দিন</string>
+</resources>

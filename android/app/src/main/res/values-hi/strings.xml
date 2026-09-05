@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys mirror frontend/messages/hi.json (district/report/submit inferred from allDistricts/submitProof). -->
+<resources>
+    <string name="marketplace">मार्केटप्लेस</string>
+    <string name="verified">सत्यापित</string>
+    <string name="district">जिला</string>
+    <string name="viewDetails">विवरण देखें</string>
+    <string name="report">रिपोर्ट</string>
+    <string name="submit">जमा करें</string>
+</resources>

@@ -17,3 +17,10 @@ wheels/
 
 # IDEs
 .vscode/
+# Android scaffold (A1): keep wrapper jar, ignore local SDK + outputs
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab

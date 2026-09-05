@@ -1,0 +1,5 @@
+# Copy to local.properties (gitignored, never commit the real one).
+# Emulator reaches the host backend via 10.0.2.2 (developer.android.com/studio/run/emulator-networking).
+API_URL=http://10.0.2.2:8000
+# Physical device over USB debugging: use your Mac LAN IP instead, e.g.
+# API_URL=http://192.168.x.x:8000

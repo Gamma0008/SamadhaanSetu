@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keys mirror frontend/messages/en.json (common.*). -->
+<resources>
+    <string name="marketplace">Marketplace</string>
+    <string name="verified">Verified</string>
+    <string name="district">District</string>
+    <string name="viewDetails">View details</string>
+    <string name="report">Report</string>
+    <string name="submit">Submit</string>
+</resources>
