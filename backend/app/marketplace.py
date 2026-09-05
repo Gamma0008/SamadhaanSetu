@@ -36,7 +36,7 @@ async def marketplace(
         "  WHEN $8 = 'bn' THEN COALESCE(c.title_bn, c.title)"
         "  ELSE c.title END AS title,"
         " c.category, c.district, c.status,"
-        " c.verifications, c.upvotes,"
+        " c.verifications, c.upvotes, c.media_key,"
         " ST_Distance(c.geom, ST_MakePoint($1, $2)::geography) AS distance_m,"
         " COALESCE((SELECT SUM(e.amount) FROM escrow e"
         "  WHERE e.challenge_id = c.id), 0) AS escrow_total,"
@@ -67,6 +67,7 @@ async def marketplace(
             "status": r["status"],
             "verifications": r["verifications"],
             "upvotes": r["upvotes"],
+            "media_key": r["media_key"],
             "distance_m": float(r["distance_m"])
             if r["distance_m"] is not None
             else None,

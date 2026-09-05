@@ -103,6 +103,7 @@ const MarketplaceItem = z.object({
   upvotes: z.number(),
   distance_m: z.number().nullable(),
   escrow_total: z.number(),
+  media_key: z.string().nullable().optional(),
   lat: z.number(),
   lon: z.number(),
 });
@@ -332,6 +333,22 @@ export function getAudit(challengeId: string): Promise<AuditEntry[]> {
   return req(`/api/v1/challenges/${challengeId}/audit`, z.array(AuditEntry));
 }
 
+const ThumbRes = z.object({
+  challenge_id: z.string(),
+  size: z.number(),
+  media_key: z.string(),
+  thumb_key: z.string(),
+  thumb_url: z.string(),
+});
+export type ThumbRes = z.infer<typeof ThumbRes>;
+
+export function getThumbUrl(
+  challengeId: string,
+  size = 300,
+): Promise<ThumbRes> {
+  return req(`/api/v1/challenges/${challengeId}/thumb${query({ size })}`, ThumbRes);
+}
+
 const LedgerEntry = AuditEntry.extend({
   challenge_id: z.string(),
 });
@@ -339,4 +356,88 @@ export type LedgerEntry = z.infer<typeof LedgerEntry>;
 
 export function getAuditTrail(limit = 50): Promise<LedgerEntry[]> {
   return req(`/api/v1/audit${query({ limit })}`, z.array(LedgerEntry));
+}
+
+// --- Collab (RBAC board) --------------------------------------------------------
+
+const MockLoginRes = z.object({
+  token: z.string(),
+  user_id: z.string(),
+  role: z.string(),
+});
+export type MockLoginRes = z.infer<typeof MockLoginRes>;
+
+export function mockLogin(userId: string, role: string): Promise<MockLoginRes> {
+  return req("/api/v1/auth/mock-login", MockLoginRes, {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId, role }),
+  });
+}
+
+const BoardTask = z.object({
+  task_id: z.string(),
+  challenge_id: z.string(),
+  title: z.string(),
+  status: z.string(),
+  assignee: z.string().nullable(),
+  created_by: z.string().nullable(),
+  position: z.number().optional(),
+  checklist: z.array(z.string()).optional(),
+  milestone_n: z.number().nullable().optional(),
+  created_at: z.string(),
+});
+export type BoardTask = z.infer<typeof BoardTask>;
+
+const BoardRes = z.object({
+  challenge_id: z.string(),
+  role: z.string(),
+  tasks: z.array(BoardTask),
+});
+export type BoardRes = z.infer<typeof BoardRes>;
+
+function bearer(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export function getBoard(challengeId: string, token: string): Promise<BoardRes> {
+  return req(`/api/v1/collab/${challengeId}/board`, BoardRes, {
+    headers: bearer(token),
+  });
+}
+
+export function createBoardTask(
+  challengeId: string,
+  token: string,
+  task: { title: string; assignee?: string; milestone_n?: number },
+): Promise<{ task_id: string }> {
+  return req(
+    `/api/v1/collab/${challengeId}/tasks`,
+    z.object({ task_id: z.string() }),
+    {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify({
+        title: task.title,
+        assignee: task.assignee ?? null,
+        milestone_n: task.milestone_n ?? null,
+      }),
+    },
+  );
+}
+
+export function moveBoardTask(
+  taskId: string,
+  token: string,
+  status: string,
+  position?: number,
+): Promise<{ ok: boolean; task_id: string; status: string }> {
+  return req(
+    `/api/v1/collab/tasks/${taskId}/move`,
+    z.object({ ok: z.boolean(), task_id: z.string(), status: z.string() }),
+    {
+      method: "PATCH",
+      headers: bearer(token),
+      body: JSON.stringify({ status, position: position ?? null }),
+    },
+  );
 }

@@ -21,22 +21,24 @@ def test_post_202(http, _clean, httpx_mock):
     r = http.post("/api/v1/challenges", json=_payload())
     assert r.status_code == 202
     body = r.json()
-    assert body["district"] == "Ranchi"
+    # District resolves in background: instant "resolving", then the row.
+    assert body["district"] == "resolving"
     assert body["status"] == "processing"
     assert body["upload_url"] == "mock-r2-url-to-be-replaced"
     assert body["challenge_id"]
-    # OSM policy: mandatory User-Agent on the live call.
+    # OSM policy: mandatory User-Agent on the live call (background consumed it).
     sent = httpx_mock.get_request()
     assert sent.headers["user-agent"] == "SamadhaanSetu/1.0 (contact@samadhaansetu.in)"
     assert "/reverse" in str(sent.url)
     # Triage fake ran (delay patched to 0): queued for verification.
     # Confirmations now come from POST /api/v1/verifications, not triage.
     row = _fetchrow_sync(
-        "SELECT status, verifications FROM challenges WHERE id = $1::uuid",
+        "SELECT status, verifications, district FROM challenges WHERE id = $1::uuid",
         body["challenge_id"],
     )
     assert row["status"] == "awaiting_verify"
     assert row["verifications"] == 0
+    assert row["district"] == "Ranchi"
 
 
 @pytest.mark.asyncio
@@ -68,12 +70,17 @@ def test_osm_cache_hit(http, _clean, monkeypatch, httpx_mock):
     first = http.post("/api/v1/challenges", json=_payload())
     assert first.status_code == 202
     httpx_mock.reset(True)
-    # Fresh Redis tier: second call must be served from Postgres osm_cache.
+    # Fresh Redis tier: background resolve must be served from Postgres osm_cache.
     monkeypatch.setattr(redis_client, "pool", FakeRedis(decode_responses=True))
     second = http.post("/api/v1/challenges", json=_payload())
     assert second.status_code == 202
-    assert second.json()["district"] == "Ranchi"
+    assert second.json()["district"] == "resolving"
     assert httpx_mock.get_requests() == []
+    row = _fetchrow_sync(
+        "SELECT district FROM challenges WHERE id = $1::uuid",
+        second.json()["challenge_id"],
+    )
+    assert row["district"] == "Ranchi"
 
 
 @pytest.mark.asyncio
@@ -91,13 +98,35 @@ async def test_audit_log_inserted(http, _clean, httpx_mock):
         await conn.close()
     created = [x for x in rows if x["action"] == "created"]
     assert len(created) == 1
-    assert json.loads(created[0]["payload"])["district"] == "Ranchi"
+    resolved = [x for x in rows if x["action"] == "district_resolved"]
+    assert len(resolved) == 1
+    assert json.loads(resolved[0]["payload"])["district"] == "Ranchi"
 
 
-def test_osm_upstream_error_is_502(http, _clean, httpx_mock):
+@pytest.mark.asyncio
+async def test_osm_upstream_error_keeps_202_null_district(http, _clean, httpx_mock):
+    # OSM now resolves in background: upstream 500 no longer fails intake.
     httpx_mock.add_response(status_code=500)
     r = http.post("/api/v1/challenges", json=_payload())
-    assert r.status_code == 502
+    assert r.status_code == 202
+    assert r.json()["district"] == "resolving"
+    challenge_id = r.json()["challenge_id"]
+    conn = await asyncpg.connect(TEST_DSN, statement_cache_size=0)
+    try:
+        district = await conn.fetchval(
+            "SELECT district FROM challenges WHERE id = $1::uuid", challenge_id
+        )
+        actions = [
+            x["action"]
+            for x in await conn.fetch(
+                "SELECT action FROM audit_log WHERE challenge_id = $1::uuid",
+                challenge_id,
+            )
+        ]
+    finally:
+        await conn.close()
+    assert district is None
+    assert "district_resolved" not in actions
 
 
 def test_district_from_osm_fallbacks():

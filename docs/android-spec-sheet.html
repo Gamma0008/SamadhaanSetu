@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SamadhaanSetu — Android Developer Spec Sheet v1.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',system-ui,sans-serif;background:#fff;color:#111827;font-size:11.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{max-width:850px;margin:0 auto;padding:28px 36px}
+  @media print{body{padding:0} .page{padding:18px 24px} .no-print{display:none} @page{size:A4;margin:12mm}}
+  h1{font-size:22px;font-weight:700;letter-spacing:-0.02em}
+  h2{font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#111827;border-bottom:1.5px solid #111827;padding-bottom:6px;margin:22px 0 10px}
+  h3{font-size:11.5px;font-weight:600;margin:10px 0 4px}
+  .sub{font-size:12px;color:#6b7280;margin-top:2px}
+  .badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;border:1px solid #e5e7eb;border-radius:999px;padding:2px 8px;color:#6b7280;background:#fff;margin-right:6px}
+  .badge-dark{background:#111827;color:#fff;border-color:#111827}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{border:1px solid #e5e7eb;border-radius:6px;padding:12px 14px;background:#fff}
+  .card-gray{background:#f9fafb}
+  .kpi{display:flex;gap:14px;margin:14px 0}
+  .kpi div{flex:1;border:1px solid #e5e7eb;border-radius:6px;padding:10px 12px;text-align:center;background:#fff}
+  .kpi b{font-size:14px;display:block}
+  .kpi span{font-size:9px;letter-spacing:0.06em;text-transform:uppercase;color:#6b7280}
+  table{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0}
+  th{font-size:9px;letter-spacing:0.06em;text-transform:uppercase;color:#6b7280;text-align:left;font-weight:600;border-bottom:1.5px solid #111827;padding:6px 8px;background:#fff}
+  td{padding:7px 8px;border-bottom:1px solid #f3f4f6;vertical-align:top}
+  td.mono{font-family:'JetBrains Mono',monospace;font-size:10px}
+  code{font-family:'JetBrains Mono',monospace;font-size:10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:4px;padding:1px 5px}
+  .callout{border:1px solid #111827;border-radius:6px;padding:12px 14px;background:#f9fafb;margin:10px 0;display:flex;gap:10px}
+  .callout b{font-size:11px}
+  .step{display:flex;gap:10px;margin:6px 0}
+  .num{width:22px;height:22px;border-radius:999px;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px}
+  .check{list-style:none}
+  .check li{padding:4px 0 4px 22px;position:relative;border-bottom:1px solid #f9fafb}
+  .check li::before{content:"☐";position:absolute;left:0;top:4px;font-size:12px}
+  .footer{margin-top:22px;border-top:1px solid #e5e7eb;padding-top:10px;display:flex;justify-content:space-between;font-size:9px;color:#9ca3af;letter-spacing:0.04em}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .tag{font-size:9px;background:#111827;color:#fff;border-radius:4px;padding:1px 5px;letter-spacing:0.04em}
+  ul{margin:4px 0 4px 16px}
+  li{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+    <div>
+      <div class="badge badge-dark">SamadhaanSetu</div><span class="badge">Android Spec v1.0</span><span class="badge">2026-09-05</span>
+      <h1 style="margin-top:8px">Android Developer Spec Sheet</h1>
+      <div class="sub">Societal Innovation Collaboration Portal — Jharkhand &nbsp;·&nbsp; One Backend, Two Clients &nbsp;·&nbsp; Send this PDF to your Android developer</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="badge">APK via USB Debugging</span><span class="badge">10.0.2.2:8000 emulator</span><span class="badge">192.168.x.x:8000 device</span></div>
+    </div>
+    <div style="text-align:right;min-width:170px">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px;background:#f9fafb;line-height:1.4">
+        <div style="font-size:9px;letter-spacing:0.06em;text-transform:uppercase;color:#6b7280">Single Backend</div>
+        <div style="font-weight:700;margin-top:2px">FastAPI 0.110.0</div>
+        <div class="mono" style="font-size:10px;color:#6b7280">localhost:8000<br/>PG15 PostGIS · Redis 5.0.1<br/>R2 samadhaansetu-media<br/>OSM Nominatim</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi">
+    <div><b>&lt;100 ms</b><span>p95 POST 202 Accepted</span></div>
+    <div><b>&lt;50 MB</b><span>APK release</span></div>
+    <div><b>Offline</b><span>Room WAL + WorkManager</span></div>
+    <div><b>$0 egress</b><span>R2 direct PUT</span></div>
+    <div><b>500 m</b><span>ST_DWithin geo-fence</span></div>
+  </div>
+
+  <!-- 1 WHAT TO BUILD -->
+  <h2>1 — What to Build</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Goal</h3>
+      <p style="color:#374151">Native Android app for the <b>farmer/citizen</b> — whose only computer is a phone on 2G. <b>Web Next.js</b> is for NGO/CSR funders. Both hit <b>SAME</b> FastAPI + Postgres <code>sicp</code>.</p>
+      <ul>
+        <li>Android <b>writes</b>: Report problem + Upload proof + Confirm release</li>
+        <li>Web <b>writes</b>: Claim 72h + Fund escrow 30/40/30</li>
+        <li>Both <b>read</b>: Marketplace + Challenges + Audit + WS live</li>
+      </ul>
+    </div>
+    <div class="card card-gray">
+      <h3>6 Screens to Deliver</h3>
+      <table>
+        <tr><th>S</th><th>Screen</th><th>Key action</th></tr>
+        <tr><td class="mono">S1</td><td>Home Nearby</td><td>Map + verified 10km feed</td></tr>
+        <tr><td class="mono">S2</td><td>Report Problem</td><td>202 + offline queue</td></tr>
+        <tr><td class="mono">S3</td><td>Proof Upload</td><td>PUT direct R2 + thumb</td></tr>
+        <tr><td class="mono">S4</td><td>Detail Verify</td><td>Quorum 2/3 + 500m proof</td></tr>
+        <tr><td class="mono">S5</td><td>My Reports</td><td>All statuses tabs</td></tr>
+        <tr><td class="mono">S6</td><td>Audit</td><td>Append-only timeline</td></tr>
+      </table>
+      <div style="font-size:10px;color:#6b7280;margin-top:6px">Design: ERP Minimal — <code>#fff #f5f5f5 #e5e7eb #111827 #6b7280</code> Inter 14px radius 6px shadow <code>0 1px 2px rgba(0,0,0,0.05)</code> — no gradients.</div>
+    </div>
+  </div>
+
+  <!-- 2 DEVICE -->
+  <h2>2 — Test Device & USB Debugging — This Is How Your APK Will Be Checked</h2>
+  <div class="callout">
+    <div style="font-size:16px">⚠️</div>
+    <div>
+      <b>Requirement: Physical Android device with USB Debugging ENABLED — APK is installed via ADB, not Play Store.</b>
+      <div style="font-size:11px;color:#374151;margin-top:4px">Your tester will connect the phone by cable, run <code>adb devices</code> → <code>adb install app-debug.apk</code>, then operate the 6 screens on the device while backend runs on your Mac on same Wi-Fi. Keep this page for the tester.</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Device spec (tester)</h3>
+      <ul>
+        <li><b>Android 12+ (API 31+)</b> recommended — min supported <b>Android 8.0 API 24</b></li>
+        <li>2GB RAM+ (Go edition ok), GPS enabled, Camera permission</li>
+        <li>Wi-Fi same as Mac running <code>uvicorn --host 0.0.0.0 --port 8000</code></li>
+        <li>Cable: data cable (not charge-only), File transfer / MTP</li>
+      </ul>
+      <h3 style="margin-top:10px">Enable USB Debugging — 30 seconds</h3>
+      <div class="step"><div class="num">1</div><div><b>Settings → About phone → Build number</b> — tap <b>7 times</b> → "You are now a developer"</div></div>
+      <div class="step"><div class="num">2</div><div><b>Settings → System → Developer options</b> → toggle <b>USB debugging ON</b> → Allow</div></div>
+      <div class="step"><div class="num">3</div><div>Plug cable → phone popup <b>Allow USB debugging?</b> → check <b>Always allow</b> → Allow</div></div>
+      <div class="step"><div class="num">4</div><div>Mac: <code>adb devices</code> → must show <code>XXXXXX device</code> (not unauthorized)</div></div>
+      <div style="font-size:10px;color:#6b7280;margin-top:6px">Disable after testing: Developer options → USB debugging OFF.</div>
+    </div>
+    <div class="card">
+      <h3>Install & run — Tester commands (Mac)</h3>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;background:#111827;color:#e5e7eb;border-radius:6px;padding:10px 12px;line-height:1.6">
+        # 1. Backend on 0.0.0.0 (not localhost)<br/>
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload<br/><br/>
+        # 2. Emulator vs Device URL<br/>
+        # emulator: API_URL=http://10.0.2.2:8000<br/>
+        # device:   API_URL=http://192.168.1.12:8000  # ← your Mac IP<br/>
+        ipconfig getifaddr en0<br/><br/>
+        # 3. Build + install via USB<br/>
+        cd android && ./gradlew assembleDebug<br/>
+        adb devices<br/>
+        adb install -r app/build/outputs/apk/debug/app-debug.apk<br/>
+        adb shell am start -n com.samadhaansetu/.MainActivity<br/><br/>
+        # 4. Logs + queue check<br/>
+        adb logcat | grep -i samadhaan<br/>
+        adb shell dumpsys jobscheduler | grep samadhaansetu
+      </div>
+      <div style="font-size:10px;color:#374151;margin-top:8px"><b>Emulator alternative:</b> Android Studio → Device Manager → Pixel 6 API 34 → Run — no cable needed. But final sign-off must be on <b>physical device via USB</b>.</div>
+    </div>
+  </div>
+
+  <!-- 3 STACK -->
+  <h2>3 — Stack — Pinned Versions (No Hallucinations)</h2>
+  <table>
+    <tr><th>Layer</th><th>Pinned</th><th>Notes</th></tr>
+    <tr><td>compileSdk / targetSdk</td><td class="mono">34</td><td>minSdk 24, Kotlin 1.9.22, Gradle 8.5</td></tr>
+    <tr><td>Compose BOM</td><td class="mono">2024.02.00</td><td>compose-material3, navigation-compose 2.7.6</td></tr>
+    <tr><td>Room</td><td class="mono">2.6.1</td><td>WAL pending_sync, KSP</td></tr>
+    <tr><td>WorkManager</td><td class="mono">2.9.0</td><td>NetworkType.CONNECTED backoff 10s</td></tr>
+    <tr><td>Hilt</td><td class="mono">2.50</td><td>DI</td></tr>
+    <tr><td>Retrofit 2.9.0 + OkHttp 4.12.0 + kotlinx-serialization 1.6.2</td><td class="mono">2.9.0</td><td>Idempotency-Key interceptor</td></tr>
+    <tr><td>DataStore</td><td class="mono">1.0.0</td><td>lang en|hi|bn + API_URL</td></tr>
+    <tr><td>CameraX</td><td class="mono">1.3.1</td><td>1280w capture</td></tr>
+    <tr><td>Coil</td><td class="mono">2.6.0</td><td>q75 compress + thumb lazy</td></tr>
+    <tr><td>osmdroid</td><td class="mono">6.1.18</td><td>OSM tiles free, not Google Maps — User-Agent SamadhaanSetu/1.0</td></tr>
+    <tr><td>Location</td><td class="mono">play-services-location 21.1.0</td><td>FusedLocationProvider</td></tr>
+    <tr><td>Test</td><td class="mono">JUnit4 4.13.2 + MockK 1.13.9 + Turbine 1.0.0</td><td>80% coverage</td></tr>
+  </table>
+  <div style="font-size:10px;color:#6b7280">Backend already pinned: FastAPI 0.110.0 Pydantic 2.6.0 asyncpg 0.29.0 redis 5.0.1 boto3 1.34.0 Pillow 10.2.0 Postgres 15 PostGIS 3.4. Compose BOM cite developer.android.com/jetpack/compose.</div>
+
+  <!-- 4 INTEGRATION -->
+  <h2>4 — Integration with Web — One Backend</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Architecture</h3>
+      <ul>
+        <li>Both clients hit <b>same</b> <code>POST /api/v1/challenges 202</code> → same <code>challenges</code> row → same <code>district</code> via OSM Nominatim cached <code>SETEX 86400</code></li>
+        <li>Photo never hits FastAPI: <code>presign PUT challenges/{id}.jpg Expires 3600</code> → <b>direct R2 PUT</b> → <code>POST /challenges/{id}/uploaded</code> → thumb <code>300×120</code></li>
+        <li>Feed: <code>GET /marketplace?status=verified&ref_lat&ref_lon&limit=20</code> <code>ST_DWithin 10km + ST_Distance distance_m</code> — identical LazyColumn and Web grid</li>
+        <li>Live: <code>WS /ws</code> via Redis pubsub <code>marketplace:new_verified</code> → green dot + toast on both</li>
+      </ul>
+    </div>
+    <div class="card card-gray">
+      <h3>Who writes what</h3>
+      <table>
+        <tr><th>Flow</th><th>Android</th><th>Web</th></tr>
+        <tr><td>Report + Proof</td><td>✅ S2/S3</td><td>✅ fallback</td></tr>
+        <tr><td>Verify 2/3 quorum</td><td>✅</td><td>✅</td></tr>
+        <tr><td>Claim 72h + Escrow 30/40/30</td><td>read</td><td>✅ CSR only</td></tr>
+        <tr><td>Confirm 2/3 500m release</td><td>✅</td><td>✅</td></tr>
+        <tr><td>Marketplace/Audit read</td><td>✅</td><td>✅</td></tr>
+      </table>
+      <div style="font-size:10px;color:#6b7280;margin-top:6px">One <code>challenge_id UUID</code> travels Android → DB → Web in &lt;5s via WS.</div>
+    </div>
+  </div>
+
+  <!-- 5 API -->
+  <h2>5 — API Contract — 9 Endpoints (No New Backend Work)</h2>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Android call site</th><th>200 / 202</th></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/v1/challenges</td><td>S2 Report — Header <code>Idempotency-Key: UUID</code></td><td class="mono">{challenge_id, district, upload_url}</td></tr>
+    <tr><td class="mono">PUT</td><td class="mono">{upload_url}</td><td>S3 — OkHttp PUT image/jpeg</td><td>200</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/v1/challenges/{id}/uploaded</td><td>S3 after PUT</td><td>200 + thumb_key</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/api/v1/marketplace?status=verified&ref_lat&ref_lon&limit=20</td><td>S1 + S5</td><td>[{id,title,district,distance_m,thumb}]</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/api/v1/challenges?status=all&limit=20</td><td>S6 My Reports</td><td>all statuses</td></tr>
+    <tr><td class="mono">GET</td><td class="mono">/api/v1/audit?limit=50 + /challenges/{id}/audit</td><td>S6 timeline</td><td>audit_log append-only</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/v1/verifications</td><td>S4 Verify</td><td>quorum 2/3 → verified</td></tr>
+    <tr><td class="mono">POST</td><td class="mono">/api/v1/marketplace/{id}/claim + /escrow + /escrow/{id}/proof + /confirm</td><td>S4 Proof/Confirm 500m</td><td>ST_DWithin else 422</td></tr>
+    <tr><td class="mono">GET/WS</td><td class="mono">/healthz , /ws</td><td>health + live dot</td><td>{pg,redis} + events</td></tr>
+  </table>
+  <div style="font-size:10px;color:#6b7280">Base: <code>http://10.0.2.2:8000</code> emulator / <code>http://192.168.x.x:8000</code> device — stored in <code>local.properties API_URL</code> + <code>DataStore</code>. Never hardcode LAN IP in git.</div>
+
+  <!-- 6 OFFLINE + MAPS -->
+  <h2>6 — Offline + Maps + i18n</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Offline — Room WAL + WorkManager</h3>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px">
+        pending_sync(client_request_id PK, title, category, lat,lon, mediaPath, status pending|syncing|synced|failed)<br/>
+        Worker: constraints NetworkType.CONNECTED, backoff 10s, ExistingWorkPolicy.APPEND<br/>
+        POST Idempotency-Key = client_request_id → UNIQUE → no dupes on 2G retry
+      </div>
+      <ul>
+        <li>Airplane ON 5 min → fill S2 → queued Snack → OFF → 30s auto-sync → <code>psql SELECT status='awaiting_verify'</code></li>
+        <li>Image: CameraX 1280w → Coil q75 5MB→800KB before PUT</li>
+      </ul>
+      <h3 style="margin-top:8px">Maps</h3>
+      <ul>
+        <li><b>osmdroid 6.1.18</b> <code>TileSourceFactory.MAPNIK</code> — card thumb <code>300×120</code>, lazy, offline tile cache</li>
+        <li>Fallback <code>https://tile.openstreetmap.org/{z}/{x}/{y}.png</code> — lon2tile/lat2tile math</li>
+        <li>Proof screen: 500m circle overlay — <code>ST_DWithin(geography, 500)</code> else 422</li>
+      </ul>
+    </div>
+    <div class="card card-gray">
+      <h3>What tester sees cross-device</h3>
+      <table>
+        <tr><th>Android action</th><th>Web sees</th><th>Latency</th></tr>
+        <tr><td>Report Gumla 23.04 84.54</td><td>Challenges tab +10</td><td>&lt;5s via WS</td></tr>
+        <tr><td>2 Verifies on Android</td><td>Marketplace +1 verified</td><td>instant</td></tr>
+        <tr><td>Proof 10m on Android</td><td>Escrow proof thumb</td><td>200</td></tr>
+        <tr><td>Proof 120km</td><td>Both 422 rejected</td><td>geo-fence</td></tr>
+      </table>
+      <h3 style="margin-top:8px">Multilingual</h3>
+      <p>DataStore <code>lang en|hi|bn</code> → <code>strings.xml</code> <code>values-hi/values-bn</code> + header <code>Accept-Language</code> + <code>?lang=</code> query. Switcher Spinner persists.</p>
+      <h3 style="margin-top:8px">Permissions</h3>
+      <p><code>INTERNET, ACCESS_NETWORK_STATE, CAMERA, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION</code> only — no storage permission (scoped).</p>
+    </div>
+  </div>
+
+  <!-- 7 QA -->
+  <h2>7 — QA Checklist — Tester Ticks on Device via USB</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Functional (must pass)</h3>
+      <ul class="check">
+        <li><code>adb devices</code> shows <b>device</b> — <code>adb install -r app-debug.apk</code> succeeds</li>
+        <li>App cold start &lt;1.5s, no crash on Android 12 Go 2GB</li>
+        <li>S2 Report title 10-200 validates, GPS auto-fills district <b>Gumla</b> via OSM</li>
+        <li>Offline: airplane ON → Report → pending=1 → OFF → 30s → Web <code>curl /marketplace?status=verified</code> +1</li>
+        <li>R2: card thumb <code>300×120</code> loads (Coil), fallback tile on no network</li>
+        <li>S4 Verify ×2 → status <code>verified</code> on both Android S1 and Web marketplace</li>
+        <li>Proof at 10m → <b>200</b>, proof at 120km → <b>422 "within 500m"</b></li>
+        <li>WS: new report on Android → green dot toast on Web without refresh</li>
+        <li>Language switch en→hi→bn persists after kill</li>
+        <li>APK <code>app-debug.apk</code> &lt;50MB (<code>ls -lh</code>)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Integration + Regression</h3>
+      <ul class="check">
+        <li><code>./gradlew testDebugUnitTest</code> ≥40 passed, <code>connectedAndroidTest</code> Room+Worker passed</li>
+        <li><code>curl localhost:8000/api/v1/healthz | jq</code> → pg ok redis PONG</li>
+        <li>Same challenge visible on <b>both</b> — <code>psql sicp -c "SELECT id,district,status FROM challenges ORDER BY created_at DESC LIMIT 1"</code> matches</li>
+        <li>No hardcoded IP in git — <code>grep -r "192.168" android/</code> → 0 (only local.properties)</li>
+        <li><code>adb logcat | grep -i samadhaan</code> — no secrets, no API keys logged</li>
+        <li>Maps attribution: © OpenStreetMap on every map</li>
+      </ul>
+      <h3 style="margin-top:10px">Sign-off line</h3>
+      <div style="border:1px solid #e5e7eb;border-radius:6px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;background:#f9fafb">
+        Device: ________________  Android: ____  adb id: ____________<br/>
+        APK: app-debug.apk  Size: ______  Build: ____________<br/>
+        Tested: ☐ Offline ☐ R2 thumb ☐ Quorum ☐ 500m ☐ WS  Date: ________  Sign: ________
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 DELIVERABLES -->
+  <h2>8 — Deliverables & Setup for Developer</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Repo you will receive</h3>
+      <div class="mono" style="font-size:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px">
+        SamadhaanSetu/<br/>
+        &nbsp; backend/ — FastAPI + PG sicp (already running)<br/>
+        &nbsp; frontend/ — Next.js :3000 (already running)<br/>
+        &nbsp; android/ — YOU BUILD HERE<br/>
+        &nbsp;&nbsp;  app/src/main/java/com/samadhaansetu/<br/>
+        &nbsp;&nbsp;  local.properties.example → copy to local.properties<br/>
+        &nbsp; openapi.yaml — contract<br/>
+        &nbsp; report.md — append Sections A1-A5
+      </div>
+      <h3 style="margin-top:8px">Setup (Mac)</h3>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;background:#111827;color:#e5e7eb;border-radius:6px;padding:8px 10px">
+        brew install postgresql@15 redis android-platform-tools<br/>
+        npm i -g @android/studio # or download Hedgehog<br/>
+        cd android && cp local.properties.example local.properties<br/>
+        # edit API_URL=http://10.0.2.2:8000 (emulator)<br/>
+        ./gradlew assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk
+      </div>
+    </div>
+    <div class="card card-gray">
+      <h3>5 Prompt Chain — Copy-Paste Order</h3>
+      <table>
+        <tr><th>#</th><th>Prompt</th><th>Output</th><th>Time</th></tr>
+        <tr><td class="mono">A1</td><td>Scaffold Compose+Hilt+Room</td><td>apk + 2 tests</td><td>2h</td></tr>
+        <tr><td class="mono">A2</td><td>S1 Home + osmdroid</td><td>7 cards feed</td><td>2h</td></tr>
+        <tr><td class="mono">A3</td><td>S2/S3 offline WorkManager</td><td>airplane E2E</td><td>4h</td></tr>
+        <tr><td class="mono">A4</td><td>S4 Verify/Proof 500m</td><td>422 fence</td><td>2h</td></tr>
+        <tr><td class="mono">A5</td><td>WS live + i18n + release</td><td>release apk</td><td>2h</td></tr>
+      </table>
+      <div style="font-size:10px;color:#6b7280;margin-top:6px">Total 12h → Play Internal track. Each prompt pins versions + adds report.md section + tests.</div>
+      <h3 style="margin-top:8px">After you finish</h3>
+      <ul>
+        <li>Send back: <code>app-debug.apk</code> + <code>adb logcat</code> tail + <code>psql SELECT</code> proof + screenshot S1-S6</li>
+        <li>Do NOT commit <code>local.properties</code> (contains LAN IP)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>SamadhaanSetu — Android Spec v1.0 · Single backend <code>localhost:8000</code> · OSM User-Agent SamadhaanSetu/1.0</div>
+    <div>ERP Minimal · White/Gray/Black · No gradients · Print A4 → Save as PDF</div>
+  </div>
+  <div class="no-print" style="text-align:center;margin-top:14px">
+    <button onclick="window.print()" style="background:#111827;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-family:Inter;font-weight:600;cursor:pointer">Print / Save as PDF</button>
+    <span style="font-size:11px;color:#6b7280;margin-left:8px">→ Share this PDF with your Android developer</span>
+  </div>
+</div>
+</body>
+</html>

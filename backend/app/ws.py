@@ -46,9 +46,21 @@ async def ws_test():
 
 @router.websocket("/ws")
 async def feed(websocket: WebSocket):
-    """Push feed events until the client disconnects."""
+    """Push feed events until the client disconnects.
+
+    Optional ?channel=collab:<id> (repeatable) subscribes to per-challenge
+    collab/board channels too; names are charset-validated, max 64 chars.
+    """
     await websocket.accept()
-    queues = [(ch, ws_register(channel=ch)) for ch in WS_CHANNELS]
+    extra = []
+    for name in websocket.query_params.getlist("channel"):
+        if (
+            len(name) <= 64
+            and all(c.isalnum() or c in ":_-" for c in name)
+            and (name.startswith("collab:") or name.startswith("challenge:"))
+        ):
+            extra.append(name)
+    queues = [(ch, ws_register(channel=ch)) for ch in [*WS_CHANNELS, *extra]]
     try:
         while True:
             getters = {asyncio.ensure_future(q.get()): ch for ch, q in queues}

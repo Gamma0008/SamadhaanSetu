@@ -26,6 +26,8 @@ jest.mock("@/lib/api", () => ({
   getChallengeById: jest.fn(),
   getEscrow: jest.fn(),
   getAudit: jest.fn(),
+  getThumbUrl: jest.fn(),
+  getBoard: jest.fn(),
   claimChallenge: jest.fn(),
   presignProof: jest.fn(),
   submitProof: jest.fn(),
@@ -94,6 +96,9 @@ describe("detail page", () => {
     (api.claimChallenge as jest.Mock).mockResolvedValue({
       expires_at: "2026-09-07T00:00:00+00:00",
     });
+    (api.getThumbUrl as jest.Mock).mockResolvedValue({
+      thumb_url: "https://test.r2.dev/challenges/111/thumb_300.jpg",
+    });
   });
 
   afterEach(() => {
@@ -108,8 +113,7 @@ describe("detail page", () => {
     expect(screen.getByText("Mahua cold storage")).toBeInTheDocument();
   });
 
-  it("claim button calls POST when verified", async () => {
-    (api.getChallengeById as jest.Mock).mockResolvedValue({
+  it("claim button calls POST when verified", async () => {    (api.getChallengeById as jest.Mock).mockResolvedValue({
       ...ITEM,
       status: "verified",
     });
@@ -121,5 +125,16 @@ describe("detail page", () => {
     await waitFor(() => {
       expect(api.claimChallenge).toHaveBeenCalledWith(ITEM.challenge_id, "ngo-1");
     });
+  });
+
+  it("shows the thumb photo when media_key is set", async () => {
+    (api.getChallengeById as jest.Mock).mockResolvedValue({
+      ...ITEM,
+      media_key: "challenges/11111111-1111-1111-1111-111111111111.jpg",
+    });
+    render(<DetailPage params={{ id: ITEM.challenge_id }} />);
+    const img = await screen.findByAltText("Uploaded challenge photo");
+    expect(img.getAttribute("src")).toContain("thumb_300.jpg");
+    expect(api.getThumbUrl).toHaveBeenCalledWith(ITEM.challenge_id);
   });
 });

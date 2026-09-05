@@ -61,5 +61,20 @@
     "location": "Location",
     "loading": "Loading…",
     "notFound": "Not found"
+  },
+  "collab": {
+    "board": "Board",
+    "todo": "TO DO",
+    "doing": "DOING",
+    "done": "DONE",
+    "createTask": "Create task",
+    "taskTitle": "Task title",
+    "assignee": "Assignee (optional)",
+    "create": "Create",
+    "viewOnly": "View only",
+    "claimCta": "Claim this challenge to collaborate",
+    "forbidden": "You cannot view this board",
+    "loginAs": "Login as",
+    "noTasks": "No tasks yet"
   }
 }

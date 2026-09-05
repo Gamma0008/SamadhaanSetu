@@ -2,13 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { loadSession } from "@/components/LoginSwitcher";
 import {
+  API,
   claimChallenge,
   confirmMilestone,
   getAudit,
+  getBoard,
   getChallengeById,
   getEscrow,
+  getThumbUrl,
   presignProof,
   submitProof,
   type AuditEntry,
@@ -36,10 +40,13 @@ function inr(n: number): string {
 export default function DetailPage({ params }: { params: { id: string } }) {
   const id = params.id;
   const td = useTranslations("detail");
+  const tcb = useTranslations("collab");
   const locale = useLocale();
   const [item, setItem] = useState<MarketplaceItem | null>(null);
   const [escrow, setEscrow] = useState<EscrowRes | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+  const [boardDone, setBoardDone] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -62,12 +69,28 @@ export default function DetailPage({ params }: { params: { id: string } }) {
         locale as "en" | "hi" | "bn",
       );
       setItem(found);
+      setThumbUrl(null);
+      if (found.media_key) {
+        getThumbUrl(id)
+          .then((t) => setThumbUrl(t.thumb_url))
+          .catch(() => setThumbUrl(null));
+      }
       const [e, a] = await Promise.all([
         getEscrow(id).catch(() => null),
         getAudit(id).catch(() => [] as AuditEntry[]),
       ]);
       setEscrow(e);
       setAudit(a);
+      const sess = loadSession();
+      if (sess) {
+        getBoard(id, sess.token)
+          .then((b) =>
+            setBoardDone(b.tasks.filter((t) => t.status === "done").length),
+          )
+          .catch(() => setBoardDone(null));
+      } else {
+        setBoardDone(null);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load challenge");
     } finally {
@@ -78,6 +101,31 @@ export default function DetailPage({ params }: { params: { id: string } }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    try {
+      const base = API ?? "http://localhost:8000";
+      ws = new WebSocket(
+        `${base.replace(/^http/, "ws")}/ws?channel=challenge:${id}`,
+      );
+    } catch {
+      return;
+    }
+    ws.onmessage = () => {
+      refreshRef.current();
+    };
+    return () => {
+      try {
+        ws?.close();
+      } catch {
+        // Already closed: ignore.
+      }
+    };
+  }, [id]);
 
   async function run(fn: () => Promise<string>) {
     setBusy(true);
@@ -106,6 +154,12 @@ export default function DetailPage({ params }: { params: { id: string } }) {
         <span className="ml-2 rounded bg-gray-100 px-2 py-1 text-xs text-gray-700">
           {item.status}
         </span>
+        <a
+          className="ml-2 text-xs text-gray-500 underline"
+          href={`/${locale}/collab/${item.challenge_id}`}
+        >
+          Board
+        </a>
       </div>
 
       {(error || notice) && (
@@ -116,7 +170,36 @@ export default function DetailPage({ params }: { params: { id: string } }) {
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
+          {boardDone !== null && (
+            <div className={cardCls}>
+              <div className="mb-2 text-sm font-medium text-gray-900">
+                {tcb("board")}
+              </div>
+              <div className="w-full bg-gray-100 rounded-full h-2">
+                <div
+                  className="bg-[#111827] h-2 rounded-full"
+                  style={{
+                    width: `${Math.min(100, (boardDone / 3) * 100)}%`,
+                  }}
+                />
+              </div>
+              <div className="mt-1 text-xs text-gray-500">
+                {boardDone}/3 {tcb("done")}
+              </div>
+            </div>
+          )}
           <div className={cardCls}>
+            {thumbUrl && (
+              <div className="mb-2 overflow-hidden rounded-md border border-gray-200">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={thumbUrl}
+                  alt="Uploaded challenge photo"
+                  className="h-48 w-full object-cover"
+                  loading="lazy"
+                />
+              </div>
+            )}
             <div className="overflow-hidden rounded-md border border-gray-200">
               <ChallengeMap
                 lat={item.lat}

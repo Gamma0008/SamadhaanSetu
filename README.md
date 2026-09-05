@@ -46,6 +46,9 @@ Notes: no Docker, everything on `localhost`. Postgres + PostGIS is the source of
 | pydantic | 2.6.0 | `pip install pydantic==2.6.0` |
 | httpx | 0.26.0 | `pip install httpx==0.26.0` |
 | boto3 | 1.34.0 | `pip install boto3==1.34.0` |
+| pillow | 10.2.0 | `uv pip install pillow==10.2.0` |
+| aio-pika | 9.4.3 | `uv pip install aio-pika==9.4.3` |
+| PyJWT | 2.8.0 | `uv pip install PyJWT==2.8.0` |
 | redis-py | 5.0.1 | `pip install redis==5.0.1` |
 | Postgres | 15 nominal, brew actual 18.6 | `brew install postgresql@15 postgis` |
 | PostGIS | 3.4 nominal, brew actual 3.6.4 | ships with `postgis` formula |
@@ -54,6 +57,7 @@ Notes: no Docker, everything on `localhost`. Postgres + PostGIS is the source of
 | React | 18.2.0 | `npm install react@18.2.0` |
 | Tailwind CSS | 3.4.1 | `npm install tailwindcss@3.4.1` |
 | Leaflet | 1.9.4 | `npm install leaflet@1.9.4` |
+| @dnd-kit/core | 6.1.0 | `npm install --save-exact @dnd-kit/core@6.1.0` |
 | TypeScript | 5.3.3 | `npm install typescript@5.3.3` |
 | zod | 3.22.4 | `npm install zod@3.22.4` |
 | jest | 29.7.0 | `npm install jest@29.7.0` |
@@ -93,6 +97,8 @@ Env vars (`backend/.env.example`, no secrets in git):
 |---|---|
 | `DATABASE_URL` | `postgresql://postgres:***@localhost:5432/sicp` |
 | `REDIS_URL` | `redis://localhost:6379/0` |
+| `RABBITMQ_URL` | `amqp://guest:***@localhost:5672/` |
+| `JWT_SECRET` | `***` (HS256, 24h mock tokens; backend reads process env only) |
 | `R2_ENDPOINT` | `https://ACCOUNT.r2.cloudflarestorage.com` |
 | `R2_ACCESS_KEY_ID` | `your_r..._key` |
 | `R2_SECRET_ACCESS_KEY` | `***` |
@@ -122,6 +128,12 @@ Full contract: `openapi.yaml`. Base `http://localhost:8000`.
 Auxiliary endpoints (same base, in `openapi.yaml`): `GET /healthz`, `GET /api/v1/verifications/{id}`, `GET /api/v1/escrow/{challenge_id}`, `POST /api/v1/milestones/{escrow_id}/presign`, `GET /api/v1/escrow/{escrow_id}/confirms`, `GET /ws/test`, and WebSocket `ws://localhost:8000/ws` pushing `{"channel","event"}` frames (`quorum_reached`, `claimed`, `escrow_locked`, `milestone_proof`, `milestone_released`).
 
 i18n: `POST /api/v1/challenges` accepts `lang: en|hi|bn` (default `en`, anything else 422); `GET /api/v1/marketplace?lang=hi` and `GET /api/v1/challenges?lang=hi` resolve `title_hi`/`title_bn` with fallback to `title`. `Accept-Language` header works when `?lang=` is absent. Migration `004_language.sql` adds `lang` + `title_hi` + `title_bn` + index.
+
+Images: mobile compresses to 1280px JPEG q0.75 (`mobile/utils/compress.ts`, expo-image-manipulator 12.0; ~5MB -> ~800KB) before `PUT` to the presigned URL. `POST /uploaded` HEAD-verifies the object (definitive 404 -> `upload not found - PUT to upload_url first`; unconfigured R2 skips) and best-effort builds `challenges/<id>/thumb_300.jpg` via Pillow (`app/image_worker.py`: format + 10MB validation, cover fit, q75 progressive). `GET /api/v1/challenges/{id}/thumb?size=300` returns the presigned thumb URL; detail page shows it when `media_key` is set, cards keep OSM tiles.
+
+Events: intake publishes `challenge.created` to topic exchange `sicp.events` (quorum queues + DLQ, publisher confirms); `python -m app.worker` triages to `awaiting_verify` (manual ack after commit, failures -> DLQ). Broker down -> in-process `fake_triage` fallback, 202 unaffected.
+
+Collab: `POST /api/v1/auth/mock-login` mints HS256 mock JWTs (roles citizen/student/prof/csr); board at `/[locale]/collab/[id]` (3 columns, dnd-kit drag, prof/student create, csr view-only, citizen own-only). Real auth swaps mock-login only. Blocks carry `milestone_n` 1|2|3 + checklist + float `position`; moves publish `collab:{id}` + `challenge:{id}` over `/ws?channel=` for live board + detail progress bar.
 
 WS event envelopes (typed, fanned out per channel; client text is ignored):
 
@@ -177,12 +189,14 @@ curl "localhost:8000/api/v1/marketplace?status=verified&limit=20"
 ## 8. Verification & Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest tests -q   # 65 passed
+cd backend && .venv/bin/python -m pytest tests -q   # 91 passed
 cd backend && .venv/bin/python -m pytest --cov=app --cov-report=term  # TOTAL 88%, gate 80
 cd frontend && npm run build                          # 0 errors
 ```
 
-Backend breakdown (65): health 2, db 3, redis 7, challenges 11, r2 5, marketplace 8, escrow 6, verifications 5, proofs 8, confirms 5, ws 3, audit 2. Coverage gate `fail_under=80` in `backend/.coveragerc`; `app/osm.py` 100 %. Frontend: ERP minimal tokens only (white, gray, black), OSM tiles `https://tile.openstreetmap.org`, `npm run lint` clean.
+Perf (localhost, Step 21 lab): k6 10 VUs/15s -> 870 reqs 0 failed, p95 32.9ms; `tests/redis_bench.sh` -> 166k+ rps, p50 ~0.1ms; 60/min + OSM 1/sec guards proven in `tests/test_redis_stress.py`.
+
+Backend breakdown (91): health 2, db 3, redis 7, redis_stress 6, challenges 11, challenges_list 4, r2 5, r2_image 5, marketplace 8, escrow 6, verifications 5, proofs 8, confirms 5, ws 3, audit 5, i18n 3, mq 5. Coverage gate `fail_under=80` in `backend/.coveragerc`; `app/osm.py` 100 %. Frontend: ERP minimal tokens only (white, gray, black), OSM tiles `https://tile.openstreetmap.org`, `npm run lint` clean.
 
 Test files map 1:1 to routers:
 

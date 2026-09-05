@@ -238,3 +238,58 @@
 - Verification: pytest 75 passed; jest 16 passed; lint clean; build green (/[locale]/* + 50.1 kB middleware); live POST lang-hi-01 stored hi -> quorum -> verified -> ?lang=hi returns महुआ कोल्ड स्टोरेज चाहिए (en rows fall back); /en|/hi|/bn/marketplace all 200 with समाधानसेतु/সমাধানসেতু brands, 0 errors; .env.local removed after check
 - Lang table: en = default, titles as submitted | hi = title_hi else title, UI समाधानसेतु | bn = title_bn else title, UI সমাধানসেতু; refresh persists via cookie (middleware) + localStorage (switcher)
 - Routing fix: middleware matcher missed unprefixed paths (/marketplace 404) and /en had no page -> widened matcher to /((?!api|_next|_vercel|.*\..*).*) + added app/[locale]/page.tsx redirect; verified /,/marketplace,/en,/hi,/en|hi/marketplace,/bn/audit all 200 with locale redirects
+
+## Step 19: Image pipeline (P16 hardening) - Date: 2026-09-04
+
+- Compression table: 5MB phone photo -> ~800KB 720p (mobile 1280px JPEG q0.75, expo-image-manipulator 12.0 spec-only) -> R2 PUT direct -> HEAD verify -> Pillow thumb 300x120 q75 (~15-30KB)
+- Flow: compress (mobile/utils/compress.ts) -> POST /challenges 202 {upload_url} -> PUT upload_url -> POST /uploaded (HEAD exists else 404 "PUT to upload_url first") -> best-effort create_thumb -> GET /challenges/{id}/thumb?size=300 {thumb_url}
+- Backend: pillow 10.2.0 pinned (pyproject + .venv; sharp 0.33.1 is Node-only so backend uses Pillow, sharp cited as reference); app/image_worker.py make_thumb (format JPEG/PNG/WEBP + 10MB guard + ImageOps.fit cover + q75 progressive) + create_thumb (R2 get/put, mock-safe); r2.py ALLOWED_CONTENT_TYPES assert + presign_get + head_exists (True/False-definitive-404/None-skip); app/media.py GET thumb (400/404, mock URL fallback); mark_uploaded verifies + thumb hook (never fails the 200); status unchanged by upload (deviation: forcing awaiting_verify would regress verified rows)
+- Frontend: media_key added to marketplace feed + zod; detail page shows thumb photo when set (getThumbUrl client); cards keep direct OSM tiles (deviation: per-card thumb fetches = N extra requests; staticmap host dead)
+- Tests: backend/tests/test_r2_image.py 5 (presign URL, text/plain 422 via schema, missing PUT 404, mock 200 + stored, 300x120 resize + key + bad-bytes ValueError); suites 80 BE / 17 FE (detail thumb test added)
+- Verification: pytest 80 passed (75+5); jest 17 passed; lint clean; build green; fixed 1 regression (real-client head_object raises TypeError, not botocore -> widened skip-net)
+
+## Step 20: RabbitMQ triage (P17 event choreography) - Date: 2026-09-04
+
+- Exchange diagram: intake -> publish challenge.created -> sicp.events (topic, durable) -> challenges.created.q -> worker (ack after commit) -> publish challenge.triaged -> triaged.q; failures nack requeue=False -> DLQ challenges.dlq (0 msgs); media.uploaded.q declared for the next consumer
+- Files: app/mq.py (EXCHANGE/QUEUES/DLQ, connect_robust env URL, declare_topology quorum + dead-letter args, publish confirms + persistent + close), app/worker.py (triage_created txn sleep-2 flip + audit, on_created manual ack, run_worker prefetch 10, __main__), main.py (publish-then-fallback, outbox comment, healthz rabbitmq field), .env.example RABBITMQ_URL; openapi paths untouched (202 contract unchanged)
+- Versions: aio-pika 9.4.3 pinned + installed (deps aiormq/pamqp; no `amqp` package exists in this stack so nothing else to pin); broker = brew RabbitMQ (already running)
+- Tests: backend/tests/test_mq.py 5 mocked (publish asserted key/body/confirms/persistent, fallback proven via triaged audit, ack/nack flags, 4 queues + quorum + DLX args); conftest forces mq down so the 80 keep exercising fallback; suites 85 BE
+- Verification: pytest 85 passed (80+5); healthz rabbitmq ok; worker live consuming; mq-01/mq-02 -> 202, worker triaged (audit triage-worker, NOT triage-bot); warm 202 in ~11ms (<100ms; cold 2.17s is live OSM); rabbitmqctl: created.q 0, triaged.q 2, dlq 0
+
+## Step 21: Redis stress lab (P18 pitch proofs) - Date: 2026-09-04
+
+- Lab table: k6 10 VUs / 15s (bounded; canonical script is 50/30s) -> 870 reqs, 0 failed, http p95 32.9ms (<100 threshold PASS), per-POST <100ms 289/290 (1 cold 100.22ms); redis-benchmark 10k SET/GET/INCR on /1 -> 166k/243k/238k rps, p50 ~0.1ms, latency avg ~0.04ms
+- Files: backend/tests/k6_redis.js (POST 202 + marketplace + healthz, thresholds p95<100/fails<1%), backend/tests/test_redis_stress.py 6 fakeredis unit proofs (60/min blocks 61st + TTL 60, OSM 2nd call sleeps >=0.9s, pubsub receive, SETEX TTL 86400, 200 ops avg <5ms, get_redis identity), backend/tests/redis_bench.sh (FLUSHDB sandbox /1 before+after), app/redis_client.py += get_redis()
+- Units prove guards, bench proves server, k6 proves API: all three agree p95 well under 100ms on localhost
+- Verification: pytest 91 passed (85+6); k6 run live (server+worker+broker up) left 290 k6-* rows by append-only design (18 -> 308); versions: k6 v2.2.0 installed (NOT 0.49.0 - brew no longer ships it; JS API identical), redis-benchmark 8.10.1, redis-py 5.0.1, fakeredis 2.37.1
+
+## Step 22: Intake offload - 202 in single-digit ms (perf patch) - Date: 2026-09-04
+
+- Correction: no 539ms was ever measured (P18 steady-state p95 was 32.9ms); the real fault was cold-cache POSTs at ~2.17s (sync OSM + publish). Fix stands: OSM + MQ now run in BackgroundTasks.
+- Change: INSERT (no district) + created audit + 202 {"district": "resolving"} sync; bg resolve_district_and_publish does OSM -> UPDATE district + district_resolved audit -> mq publish -> fallback fake_triage; replay returns stored district (zero geocode calls); 502-on-OSM-error is gone by design (background only logs, row stays queryable)
+- Before/after table: cold POST 2.17s -> 2ms (novel coords, warm pool; background resolved Pakur/Raigarh) | warm POST 11ms -> 3ms | replay 6ms | k6 steady p95 32.9ms -> 15.41ms, max 44ms, 0 failed | one-time pool warmup on first request after restart (~2s) is unchanged and out of scope
+- Tests updated (contract: instant "resolving" + async district): 202 asserts resolving + DB district, cache-hit asserts resolving + DB + zero HTTP, audit asserts created + district_resolved rows, 502 test rewritten to 202-null-district, mq fallback asserts membership; suites 91 BE green
+
+## Step 23: RBAC Kanban (P19 mock JWT) - Date: 2026-09-04
+
+- RBAC matrix: prof/student = board + create + move | csr = board on verified only + view-only (create 403) | citizen = own reports only (else 403) | all need verified=true + Bearer token (401 otherwise)
+- Backend: migrations/005_users_tasks.sql (NOT 004 - taken; user_role/task_status enums, users, tasks + Cascade, seed 4 Bokaro users); app/auth.py (HS256 24h, env JWT_SECRET + dev default, mock-login upserts user); app/collab.py (board/create/move with 400/403/404/422, audit task_created with actor_type); openapi 4 paths
+- Frontend: /[locale]/collab/[id] (3 gray cols, dnd-kit DndContext + draggable/droppable - deviation from SortableContext, cross-column sortable needs multi-container), LoginSwitcher (localStorage session), role badge + conditional create form, mine-highlight, detail page Board link; messages +13 collab keys x3 locales (parity 62/62/62)
+- Versions: PyJWT 2.8.0 pinned + installed; @dnd-kit/core 6.1.0 + sortable 8.0.0 + utilities 3.2.2 exact
+- Tests: backend/tests/test_collab.py 6 (jwt claims, 401 x2, citizen 403, prof 201 + board, csr 403, move 200); frontend board.test.tsx 3 (columns+cards, prof form, csr view-only); fixed assignee-FK (login student first) + adjacent-JSX-text matcher (spans) + cross-test render leak (split tests); suites 97 BE / 20 FE
+- Verification: pytest 97 passed (91+6); jest 20 passed; lint clean; build green (/collab 16 kB); LIVE JWT PROOF: mock-login token signature validated with env secret (sub prof-01/role/verified), board [] -> create -> task_id, csr create 403; server+worker relaunched with JWT_SECRET exported (backend reads process env only - .env files are NOT loaded, which is why file-echo never worked)
+
+## Step 24: Collaborative Kanban v2 (blocks + live sync) - Date: 2026-09-04
+
+- Blocks: migrations/006_task_blocks.sql adds position FLOAT + checklist JSONB + milestone_n CHECK 1|2|3 (applied sicp + conftest); board ORDER BY position, created_at; create assigns max+1000 in todo + publishes collab:{cid} task_created; move sets status + COALESCE position + task_moved audit + publishes collab:{cid} task_moved AND challenge:{cid} milestone_progress (all best-effort, rows commit first)
+- WS: /ws accepts ?channel=collab:<id> (repeatable, charset-validated, collab:/challenge: only) so boards + detail pages subscribe per-challenge; frames stay {channel, event}
+- Frontend: +Add Block modal (title/assignee/M1-M3), column counts, M{n} badges, cross-column drop appends at max+1000, WS refetch on any board event; detail page board-progress bar (done/3, token-gated, falls back to hidden) + WS challenge:{cid} live refresh; kept draggable/droppable (no SortableContext - same documented reason)
+- Tests: collab 7 (milestone_n + position asserts, move position + audit, broadcast spy on both channels); frontend modal-create test; suites 98 BE / 21 FE
+- Verification: pytest 98 passed (97 + broadcast); jest 21 passed (20 + modal-create); build green; LIVE: create M1 block 201 -> board 2 tasks -> move doing+2000 -> task_moved audit; raw-socket WS on ?channel= got task_created frame in real time
+
+## Fix: Board CORS blocked auth (Failed to fetch) - Date: 2026-09-04
+
+- Symptom: /[locale]/collab/[id] showed "Failed to fetch" while marketplace worked
+- Cause: board requests carry Authorization (GET board) + PATCH (move); CORSMiddleware allowed only Content-Type/Idempotency-Key + GET/POST/OPTIONS -> browser preflight failed "Disallowed CORS headers" (curl-proven 400), browser blocked the calls
+- Fix: allow_headers += Authorization, allow_methods += PATCH (still no wildcard/credentials); restarted server+worker
+- Test: test_cors_preflight_allows_auth_and_patch (both preflights 200); suites 99 BE; live authed board 200 with allow-origin echoed

@@ -15,6 +15,11 @@ OSM_RATE_KEY = "osm_rate"
 
 pool = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
 
+
+def get_redis():
+    """Return the process-wide Redis client (REDIS_URL env, localhost default)."""
+    return pool
+
 # --- WebSocket subscriber registry (in-process fan-out) ----------------------
 # WS handlers register an asyncio.Queue per channel; publish_marketplace fans
 # the event out to local queues AND to Redis PubSub (for other processes).

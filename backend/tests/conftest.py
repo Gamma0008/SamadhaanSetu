@@ -35,6 +35,9 @@ MIGRATION_003_SQL = (
 MIGRATION_004_SQL = (
     Path(__file__).resolve().parent.parent / "migrations" / "004_language.sql"
 ).read_text()
+MIGRATION_005_SQL = (
+    Path(__file__).resolve().parent.parent / "migrations" / "005_users_tasks.sql"
+).read_text()
 
 OSM_RANCHI = {
     "place_id": 1,
@@ -87,6 +90,23 @@ def _ensure_db():
             )
             if not has_lang:
                 await conn.execute(MIGRATION_004_SQL)
+            has_users = await conn.fetchval(
+                "SELECT to_regclass('public.users')"
+            )
+            if has_users is None:
+                await conn.execute(MIGRATION_005_SQL)
+            has_position = await conn.fetchval(
+                "SELECT 1 FROM information_schema.columns"
+                " WHERE table_name = 'tasks' AND column_name = 'position'"
+            )
+            if not has_position:
+                await conn.execute(
+                    (
+                        Path(__file__).resolve().parent.parent
+                        / "migrations"
+                        / "006_task_blocks.sql"
+                    ).read_text()
+                )
         finally:
             await conn.close()
 
@@ -132,13 +152,20 @@ def _clean(monkeypatch):
         try:
             await conn.execute(
                 "TRUNCATE audit_log, verifications, claims, escrow, confirms,"
-                " challenges, osm_cache"
+                " tasks, challenges, users, osm_cache"
             )
         finally:
             await conn.close()
 
     asyncio.run(_truncate())
     monkeypatch.setattr(main, "TRIAGE_DELAY_SECONDS", 0)
+    # Force the BackgroundTasks fallback: the local broker is up, but no
+    # worker consumes in tests, so a successful publish would leave rows
+    # stuck in processing. test_mq.py covers the real publish path.
+    async def _mq_down(*args, **kwargs):
+        raise RuntimeError("mq disabled in tests")
+
+    monkeypatch.setattr(main, "mq_publish", _mq_down)
     monkeypatch.setattr(redis_client, "pool", FakeRedis(decode_responses=True))
     yield
 

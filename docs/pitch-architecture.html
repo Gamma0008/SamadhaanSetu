@@ -10,19 +10,19 @@
   body{font-family:Inter,system-ui,Helvetica,Arial,sans-serif;background:#ffffff;color:#111827;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:24px}
   .slide{width:1120px;max-width:95vw;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:20px 24px 16px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
   .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px}
-  .header h1{font-size:20px;font-weight:700;letter-spacing:-.02em}
-  .header h1 span{font-weight:400;color:#6b7280;font-size:13px;margin-left:8px}
-  .badge{font-size:10px;font-weight:600;letter-spacing:.06em;color:#6b7280;border:1px solid #e5e7eb;border-radius:999px;padding:4px 8px;background:#f9fafb}
+  .header h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+  .header h1 span{font-weight:600;color:#111827;font-size:15px;margin-left:8px}
+  .badge{font-size:11px;font-weight:700;letter-spacing:.06em;color:#111827;border:1.5px solid #111827;border-radius:999px;padding:5px 10px;background:#ffffff}
   .grid{display:grid;grid-template-columns:1fr;gap:0}
   .mermaid{width:100%;display:flex;justify-content:center}
   .mermaid svg{max-width:100% !important;height:auto !important}
-  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:10px;color:#6b7280}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1.5px solid #111827;font-size:11px;color:#111827;font-weight:600}
   .footer b{color:#111827}
   .utility{display:flex;gap:8px;margin-top:10px}
-  .u{flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#f9fafb}
-  .u .k{font-size:9px;font-weight:700;letter-spacing:.08em;color:#6b7280}
-  .u .v{font-size:12px;font-weight:700;color:#111827;margin-top:2px}
-  .u .d{font-size:10px;color:#6b7280;margin-top:1px}
+  .u{flex:1;border:1.5px solid #111827;border-radius:8px;padding:10px 10px;background:#ffffff}
+  .u .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:#111827}
+  .u .v{font-size:15px;font-weight:800;color:#111827;margin-top:2px}
+  .u .d{font-size:11px;color:#111827;margin-top:1px;font-weight:600}
   @media print{.slide{box-shadow:none;border:none} body{padding:0}}
 </style>
 </head>
@@ -55,41 +55,41 @@
 </div>
 
 <script>
-mermaid.initialize({startOnLoad:false, theme:'base', themeVariables:{primaryColor:'#ffffff', primaryTextColor:'#111827', primaryBorderColor:'#e5e7eb', lineColor:'#9ca3af', secondaryColor:'#f9fafb', tertiaryColor:'#ffffff', fontFamily:'Inter, system-ui', fontSize:'13px'}, flowchart:{padding:8, nodeSpacing:18, rankSpacing:22, curve:'linear'}});
+mermaid.initialize({startOnLoad:false, theme:'base', themeVariables:{primaryColor:'#ffffff', primaryTextColor:'#111827', primaryBorderColor:'#111827', lineColor:'#111827', secondaryColor:'#ffffff', tertiaryColor:'#ffffff', fontFamily:'Inter, system-ui', fontSize:'17px', lineWidth:'2px'}, flowchart:{padding:10, nodeSpacing:20, rankSpacing:26, curve:'linear'}});
 const code = `
 flowchart LR
 
-    classDef client fill:#ffffff,stroke:#e5e7eb,color:#111827,stroke-width:1.2px
-    classDef api fill:#111827,stroke:#111827,color:#ffffff,stroke-width:1px
-    classDef data fill:#f9fafb,stroke:#e5e7eb,color:#111827,stroke-width:1.2px
-    classDef live fill:#ffffff,stroke:#111827,color:#111827,stroke-width:1.2px
+    classDef client fill:#ffffff,stroke:#111827,color:#111827,stroke-width:2px
+    classDef api fill:#111827,stroke:#111827,color:#ffffff,stroke-width:2px
+    classDef data fill:#ffffff,stroke:#111827,color:#111827,stroke-width:2px
+    classDef live fill:#f3f4f6,stroke:#111827,color:#111827,stroke-width:2px
 
-    A["Citizen Mobile<br/><span style='font-size:10px;color:#6b7280'>React Native · Offline queue</span>"]:::client
-    B["NGO / CSR Web<br/><span style='font-size:10px;color:#6b7280'>Next.js · Marketplace</span>"]:::client
+    A["<b>Citizen Mobile</b><br/><span style='font-size:12px;font-weight:700;color:#111827'>React Native · Offline queue</span>"]:::client
+    B["<b>NGO / CSR Web</b><br/><span style='font-size:12px;font-weight:700;color:#111827'>Next.js · Marketplace</span>"]:::client
 
-    C{"FastAPI<br/><span style='font-size:10px'>202 + OSM district</span>"}:::api
+    C{"<b>FastAPI</b><br/><span style='font-size:12px;font-weight:700'>202 + OSM district</span>"}:::api
 
-    D[("Postgres + PostGIS<br/><span style='font-size:10px;color:#6b7280'>challenges + audit_log append-only</span>")]:::data
-    E[("Redis<br/><span style='font-size:10px;color:#6b7280'>PubSub · Live feed</span>")]:::data
-    F[("Cloudflare R2<br/><span style='font-size:10px;color:#6b7280'>Photo + Proof · $0 egress</span>")]:::data
-    G[("OSM Nominatim<br/><span style='font-size:10px;color:#6b7280'>District + 500m fence</span>")]:::data
+    D[("<b>Postgres + PostGIS</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>challenges + audit_log append-only</span>")]:::data
+    E[("<b>Redis</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>PubSub · Live feed</span>")]:::data
+    F[("<b>Cloudflare R2</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>Photo + Proof · $0 egress</span>")]:::data
+    G[("<b>OSM Nominatim</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>District + 500m fence</span>")]:::data
 
-    H["Quorum 2 of 3<br/><span style='font-size:10px;color:#6b7280'>Replaces officer</span>"]:::live
-    I["Escrow 30/40/30<br/><span style='font-size:10px;color:#6b7280'>Citizen confirm releases</span>"]:::live
+    H["<b>Quorum 2 of 3</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>Replaces officer</span>"]:::live
+    I["<b>Escrow 30/40/30</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>Citizen confirm releases</span>"]:::live
 
-    A -->|"1 POST /challenges<br/><span style='font-size:10px;color:#6b7280'>lat lon photo</span>"| C
-    B -->|"5 Claim · Fund"| C
-    C -->|"2 OSM district"| G
+    A -->|"<b>1 POST /challenges</b><br/><span style='font-size:11px;font-weight:700;color:#111827'>lat lon photo</span>"| C
+    B -->|"<b>5 Claim · Fund</b>"| C
+    C -->|"<b>2 OSM district</b>"| G
     G -.-> C
-    C -->|"3 INSERT verified?"| D
-    C -->|"4 Presign PUT"| F
-    F -.->|"PUT photo direct"| A
-    D -->|"6 verified"| H
-    H -->|"7 Marketplace"| B
-    H -->|"8 Claim 72h"| I
-    I -->|"9 Proof 500m"| G
-    I -->|"10 Confirm 2/3"| D
-    D -.->|"WS live"| E
+    C -->|"<b>3 INSERT</b>"| D
+    C -->|"<b>4 Presign PUT</b>"| F
+    F -.->|"<b>PUT direct</b>"| A
+    D -->|"<b>6 verified</b>"| H
+    H -->|"<b>7 Marketplace</b>"| B
+    H -->|"<b>8 Claim 72h</b>"| I
+    I -->|"<b>9 Proof 500m</b>"| G
+    I -->|"<b>10 Confirm 2/3</b>"| D
+    D -.->|"<b>WS live</b>"| E
     E -.-> A
     E -.-> B
 `;
