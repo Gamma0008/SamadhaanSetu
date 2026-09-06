@@ -29,18 +29,28 @@ def milestone_key_for(challenge_id: str, n: int) -> str:
     return f"challenges/{challenge_id}/milestones/{n}.jpg"
 
 
+def get_s3():
+    return boto3.client(
+        "s3",
+        endpoint_url=os.getenv("R2_ENDPOINT"),
+        aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
+        region_name="auto",
+        config=Config(signature_version="s3v4"),
+    )
+
+
+def is_mock():
+    return not os.getenv("R2_ACCESS_KEY_ID") or "mock" in os.getenv(
+        "R2_ENDPOINT", ""
+    )
+
+
 def get_client():
     """Return the process-wide R2 client, building it on first use."""
     global r2
     if r2 is None:
-        r2 = boto3.client(
-            "s3",
-            endpoint_url=os.getenv("R2_ENDPOINT"),
-            aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
-            aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
-            config=Config(signature_version="s3v4"),
-            region_name="auto",
-        )
+        r2 = get_s3()
     return r2
 
 

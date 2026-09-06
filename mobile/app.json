@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "SamadhaanSetu",
+    "slug": "samadhaansetu",
+    "scheme": "samadhaansetu",
+    "android": {
+      "package": "in.samadhaansetu.app"
+    },
+    "plugins": ["expo-router", "expo-secure-store"]
+  }
+}
