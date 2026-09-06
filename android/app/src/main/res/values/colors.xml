@@ -1,0 +1,13 @@
+<resources>
+    <color name="erp_white">#FFFFFF</color>
+    <color name="erp_muted_bg">#F5F5F5</color>
+    <color name="erp_border">#E5E7EB</color>
+    <color name="erp_dark">#111827</color>
+    <color name="erp_gray">#6B7280</color>
+    <color name="erp_green">#065F46</color>
+    <color name="erp_green_light">#D1FAE5</color>
+    <color name="erp_yellow">#92400E</color>
+    <color name="erp_yellow_light">#FEF3C7</color>
+    <color name="erp_blue">#0369A1</color>
+    <color name="erp_blue_light">#E0F2FE</color>
+</resources>

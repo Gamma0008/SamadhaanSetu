@@ -1,5 +1,10 @@
-# Copy to local.properties (gitignored, never commit the real one).
-# Emulator reaches the host backend via 10.0.2.2 (developer.android.com/studio/run/emulator-networking).
+## Location of the SDK. This is only used by Gradle.
+# For Windows: sdk.dir=C\:\\Users\\USERNAME\\AppData\\Local\\Android\\Sdk
+# For macOS:   sdk.dir=/Users/USERNAME/Library/Android/sdk
+# For Linux:   sdk.dir=/home/USERNAME/Android/Sdk
+
+# SamadhaanSetu Backend Base URL Configuration (Do NOT hardcode LAN IP in git)
+# Emulator default:
 API_URL=http://10.0.2.2:8000
-# Physical device over USB debugging: use your Mac LAN IP instead, e.g.
-# API_URL=http://192.168.x.x:8000
+# Physical Device default (Replace with your Mac/Host IP via ipconfig getifaddr en0):
+# API_URL=http://192.168.1.12:8000

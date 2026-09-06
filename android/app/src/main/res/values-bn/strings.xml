@@ -1,40 +1,36 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keys mirror frontend/messages/bn.json (detail.*). -->
 <resources>
-    <string name="marketplace">মার্কেটপ্লেস</string>
-    <string name="verified">যাচাইকৃত</string>
-    <string name="district">জেলা</string>
-    <string name="viewDetails">বিস্তারিত দেখুন</string>
-    <string name="report">রিপোর্ট</string>
-    <string name="submit">জমা দিন</string>
-    <string name="details">বিস্তারিত</string>
-    <string name="escrowLocked">এসক্রো লক</string>
-    <string name="distance">দূরত্ব</string>
-    <string name="noFunds">এখনও কোনো তহবিল লক হয়নি</string>
-    <string name="uploadProof">প্রমাণ আপলোড করুন</string>
-    <string name="getKey">আপলোড কী নিন</string>
-    <string name="submitProof">প্রমাণ জমা দিন</string>
-    <string name="confirm">নিশ্চিত করুন</string>
-    <string name="confirmTitle">নাগরিক নিশ্চিতকরণ (প্রকাশে ২ প্রয়োজন)</string>
-    <string name="pending">মুলতুবি</string>
-    <string name="loading">লোড হচ্ছে…</string>
-    <string name="notFound">পাওয়া যায়নি</string>
-    <string name="fundedPill">অর্থায়িত</string>
-    <string name="completedPill">সম্পূর্ণ</string>
-    <string name="milestoneN">মাইলফলক #</string>
-    <string name="milestoneVerified">মাইলফলক %1$d: যাচাইকৃত</string>
-    <string name="milestoneProofPending">মাইলফলক %1$d: প্রমাণ নিশ্চিতকরণের অপেক্ষায়</string>
-    <string name="milestoneAwaitingProof">মাইলফলক %1$d: প্রমাণের অপেক্ষায়</string>
-    <string name="captureProofPhoto">প্রমাণ ছবি তুলুন</string>
-    <string name="photoCaptured">ছবি তোলা হয়েছে - আবার তুলবেন?</string>
-    <string name="confirmerId">নিশ্চিতকারীর আইডি</string>
-    <string name="confirmsCount">%1$d / ২ নিশ্চিতকরণ</string>
-    <string name="released">প্রকাশিত</string>
-    <string name="mustBeWithin500m">৫০০ মি.-এর মধ্যে হতে হবে</string>
-    <string name="proofAccepted">প্রমাণ গৃহীত (সাইট থেকে %1$s মি.)</string>
-    <string name="mockPutSkipped">R2 মক মোড: PUT এড়ানো হয়েছে।</string>
-    <string name="thumbNote">300px থাম্বনেইলের জন্য thumb_300.jpg দেখুন।</string>
-    <string name="waitingForGps">GPS ফিক্সের অপেক্ষা…</string>
-    <string name="fenceDistance">সাইট থেকে %1$s মি. (সীমা %2$s মি.)</string>
-    <string name="language">ভাষা</string>
+    <string name="app_name">সমাধানসেতু</string>
+    <string name="nav_home">কাছাকাছি</string>
+    <string name="nav_report">রিপোর্ট</string>
+    <string name="nav_proof">প্রমাণ</string>
+    <string name="nav_market">মার্কেট</string>
+    <string name="nav_my">আমার রিপোর্ট</string>
+    <string name="nav_audit">অডিট</string>
+
+    <string name="nearby_heading">কাছাকাছি সমস্যা</string>
+    <string name="nearby_sub">আপনার এলাকায় রিপোর্ট করা সমস্যা</string>
+    <string name="report_heading">সমস্যা রিপোর্ট করুন</string>
+    <string name="report_sub">যা সমাধান প্রয়োজন তা শেয়ার করুন</string>
+    <string name="proof_heading">প্রমাণ আপলোড করুন</string>
+    <string name="proof_sub">মাইলস্টোন পেমেন্টের জন্য প্রমাণ ছবি জমা দিন</string>
+    <string name="my_reports_heading">আমার রিপোর্ট ও কিউ</string>
+    <string name="audit_heading">অডিট টাইমলাইন</string>
+
+    <string name="title_label">শিরোনাম</string>
+    <string name="title_hint">যেমন: স্কুলের কাছে ভাঙা নলকূপ</string>
+    <string name="category_label">বিভাগ</string>
+    <string name="description_label">বিবরণ</string>
+    <string name="description_hint">সমস্যার বিবরণ লিখুন...</string>
+    <string name="location_label">অবস্থান</string>
+    <string name="photo_label">ছবি (৭২০p কম্প্রেশন)</string>
+    <string name="tap_to_capture">ছবি তুলতে ট্যাপ করুন</string>
+    <string name="submit_report_btn">সমস্যা জমা দিন</string>
+    <string name="upload_proof_btn">প্রমাণ আপলোড করুন</string>
+
+    <string name="offline_banner">অফলাইন — %1$d টি রিপোর্ট কিউতে আছে</string>
+    <string name="sync_now">সিঙ্ক করুন</string>
+    <string name="geofence_pass">📍 %1$dমি দূরত্ব · সফল (৫০০মি এর মধ্যে)</string>
+    <string name="geofence_fail">📍 %1$dমি দূরত্ব · ব্যর্থ (৫০০মি এর বেশি)</string>
+    <string name="verify_btn">যাচাই করুন (২/৩ কোরাম)</string>
+    <string name="confirm_release_btn">রিলিজ নিশ্চিত করুন</string>
 </resources>

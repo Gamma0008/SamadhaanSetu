@@ -1,40 +1,36 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keys mirror frontend/messages/hi.json (detail.*). -->
 <resources>
-    <string name="marketplace">मार्केटप्लेस</string>
-    <string name="verified">सत्यापित</string>
-    <string name="district">जिला</string>
-    <string name="viewDetails">विवरण देखें</string>
-    <string name="report">रिपोर्ट</string>
-    <string name="submit">जमा करें</string>
-    <string name="details">विवरण</string>
-    <string name="escrowLocked">एस्क्रो लॉक</string>
-    <string name="distance">दूरी</string>
-    <string name="noFunds">अभी कोई राशि लॉक नहीं</string>
-    <string name="uploadProof">प्रमाण अपलोड करें</string>
-    <string name="getKey">अपलोड कुंजी लें</string>
-    <string name="submitProof">प्रमाण जमा करें</string>
-    <string name="confirm">पुष्टि करें</string>
-    <string name="confirmTitle">नागरिक पुष्टि (जारी करने हेतु 2 आवश्यक)</string>
-    <string name="pending">लंबित</string>
-    <string name="loading">लोड हो रहा…</string>
-    <string name="notFound">नहीं मिला</string>
-    <string name="fundedPill">वित्तपोषित</string>
-    <string name="completedPill">पूर्ण</string>
-    <string name="milestoneN">मील का पत्थर #</string>
-    <string name="milestoneVerified">मील का पत्थर %1$d: सत्यापित</string>
-    <string name="milestoneProofPending">मील का पत्थर %1$d: प्रमाण पुष्टि हेतु लंबित</string>
-    <string name="milestoneAwaitingProof">मील का पत्थर %1$d: प्रमाण प्रतीक्षित</string>
-    <string name="captureProofPhoto">प्रमाण फोटो लें</string>
-    <string name="photoCaptured">फोटो लिया गया - दोबारा लें?</string>
-    <string name="confirmerId">पुष्टिकर्ता आईडी</string>
-    <string name="confirmsCount">%1$d / 2 पुष्टियाँ</string>
-    <string name="released">जारी</string>
-    <string name="mustBeWithin500m">500 मी. के भीतर होना चाहिए</string>
-    <string name="proofAccepted">प्रमाण स्वीकृत (साइट से %1$s मी.)</string>
-    <string name="mockPutSkipped">R2 मॉक मोड: PUT छोड़ा गया।</string>
-    <string name="thumbNote">300px थंबनेल हेतु thumb_300.jpg देखें।</string>
-    <string name="waitingForGps">GPS फिक्स की प्रतीक्षा…</string>
-    <string name="fenceDistance">साइट से %1$s मी. (सीमा %2$s मी.)</string>
-    <string name="language">भाषा</string>
+    <string name="app_name">समाधानसेतु</string>
+    <string name="nav_home">आस-पास</string>
+    <string name="nav_report">दर्ज करें</string>
+    <string name="nav_proof">प्रमाण</string>
+    <string name="nav_market">बाज़ार</string>
+    <string name="nav_my">मेरी रिपोर्ट</string>
+    <string name="nav_audit">ऑडिट</string>
+
+    <string name="nearby_heading">आस-पास की समस्याएं</string>
+    <string name="nearby_sub">आपके क्षेत्र में दर्ज की गई समस्याएं</string>
+    <string name="report_heading">समस्या दर्ज करें</string>
+    <string name="report_sub">जिस पर ध्यान देने की आवश्यकता है उसे साझा करें</string>
+    <string name="proof_heading">प्रमाण अपलोड करें</string>
+    <string name="proof_sub">माइलस्टोन भुगतान के लिए प्रमाण फोटो जमा करें</string>
+    <string name="my_reports_heading">मेरी रिपोर्ट और कतार</string>
+    <string name="audit_heading">ऑडिट टाइमलाइन</string>
+
+    <string name="title_label">शीर्षक</string>
+    <string name="title_hint">उदा. स्कूल के पास टूटा हैंडपंप</string>
+    <string name="category_label">श्रेणी</string>
+    <string name="description_label">विवरण</string>
+    <string name="description_hint">समस्या का विवरण लिखें...</string>
+    <string name="location_label">स्थान</string>
+    <string name="photo_label">फोटो (720p संपीड़ित)</string>
+    <string name="tap_to_capture">फोटो लेने के लिए टैप करें</string>
+    <string name="submit_report_btn">समस्या जमा करें</string>
+    <string name="upload_proof_btn">प्रमाण अपलोड करें</string>
+
+    <string name="offline_banner">ऑफ़लाइन — %1$d रिपोर्ट कतार में हैं</string>
+    <string name="sync_now">सिंक करें</string>
+    <string name="geofence_pass">📍 %1$dमी दूरी · मान्य (500मी के भीतर)</string>
+    <string name="geofence_fail">📍 %1$dमी दूरी · अमान्य (500मी से अधिक)</string>
+    <string name="verify_btn">सत्यापित करें (2/3 कोरम)</string>
+    <string name="confirm_release_btn">भुगतान जारी करने की पुष्टि करें</string>
 </resources>
