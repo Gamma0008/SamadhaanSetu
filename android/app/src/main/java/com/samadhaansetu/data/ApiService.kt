@@ -55,6 +55,9 @@ interface ApiService {
     @POST("api/v1/escrow")
     suspend fun escrow(@Body req: EscrowReq): EscrowResp
 
+    @GET("api/v1/escrow/{challengeId}")
+    suspend fun escrowFor(@Path("challengeId") challengeId: String): EscrowResp
+
     @POST("api/v1/escrow/{id}/proof")
     suspend fun proof(
         @Path("id") escrowId: String,
